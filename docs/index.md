@@ -6,5 +6,7 @@
 | [project-structure.md](project-structure.md) | Directory layout and module responsibilities |
 | [database-schema.md](database-schema.md) | SQLite schema |
 | [roadmap.md](roadmap.md) | Phases and related issues |
+| [drivers.md](drivers.md) | Driver interface and how to add a device |
+| [hpgl-reference.md](hpgl-reference.md) | Supported HPGL subset |
 
 More documents (drivers, API, integrations, frontend, deployment) arrive with the respective feature PRs and are linked here.
