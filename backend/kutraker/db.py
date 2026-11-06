@@ -124,3 +124,16 @@ class Database:
     async def fail_interrupted(self) -> None:
         await self.run("UPDATE jobs SET state='failed', error='interrupted by restart', finished_at=? "
                        "WHERE state IN ('queued','running','paused')", (time.time(),))
+
+    # webhooks
+    async def webhooks(self, enabled_only: bool = True) -> list[dict]:
+        sql = "SELECT * FROM webhooks" + (" WHERE enabled=1" if enabled_only else "") + " ORDER BY id"
+        rows, _ = await self.run(sql)
+        return rows
+
+    async def add_webhook(self, url: str, events: str, secret: str | None) -> int:
+        _, wid = await self.run("INSERT INTO webhooks(url,events,secret) VALUES(?,?,?)", (url, events, secret))
+        return wid  # type: ignore[return-value]
+
+    async def delete_webhook(self, wid: int) -> None:
+        await self.run("DELETE FROM webhooks WHERE id=?", (wid,))
