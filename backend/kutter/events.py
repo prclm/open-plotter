@@ -4,7 +4,6 @@ Kutter never imports Kutraker, which keeps the controller reusable.
 """
 from __future__ import annotations
 
-import asyncio
 from collections import defaultdict
 from typing import Any, Awaitable, Callable
 
@@ -25,5 +24,5 @@ class EventBus:
             if key == "*" or key == topic or (key.endswith(".*") and topic.startswith(key[:-1])):
                 for h in handlers:
                     res = h(topic, payload)
-                    if asyncio.iscoroutine(res):
+                    if res is not None:
                         await res
