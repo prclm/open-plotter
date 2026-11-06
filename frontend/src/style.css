@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .card { @apply rounded-lg border border-slate-700 bg-slate-800 p-4; }
+  .btn { @apply rounded bg-sky-600 px-3 py-1.5 text-sm font-medium hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed; }
+  .btn-danger { @apply bg-rose-600 hover:bg-rose-500; }
+  .btn-ghost { @apply bg-slate-700 hover:bg-slate-600; }
+  .input { @apply rounded border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm; }
+}
