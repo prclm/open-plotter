@@ -9,6 +9,8 @@ import time
 from importlib.resources import files as pkg_files
 from pathlib import Path
 
+from kutter.job_queue import Job
+
 
 class Database:
     def __init__(self, path: str) -> None:
@@ -79,3 +81,36 @@ class Database:
 
     async def delete_material(self, mid: int) -> None:
         await self.run("DELETE FROM materials WHERE id=?", (mid,))
+
+    # jobs (implements kutter.job_queue.JobStore)
+    async def save(self, job: Job) -> None:
+        await self.run(
+            """INSERT INTO jobs(id,name,file_id,state,params,hpgl,progress,total,error,created_at,started_at,finished_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET state=excluded.state, progress=excluded.progress,
+                 total=excluded.total, error=excluded.error,
+                 started_at=excluded.started_at, finished_at=excluded.finished_at""",
+            (job.id, job.name, job.file_id, job.state.value, json.dumps(job.params), "\n".join(job.lines),
+             job.progress, job.total, job.error, time.time(), job.started_at, job.finished_at))
+
+    async def history(self, limit: int = 50) -> list[dict]:
+        rows, _ = await self.run(
+            "SELECT id,name,file_id,state,progress,total,error,created_at,started_at,finished_at "
+            "FROM jobs ORDER BY id DESC LIMIT ?", (limit,))
+        return rows
+
+    async def last_finished(self) -> Job | None:
+        rows, _ = await self.run(
+            "SELECT * FROM jobs WHERE state IN ('done','cancelled','failed') ORDER BY id DESC LIMIT 1")
+        if not rows:
+            return None
+        r = rows[0]
+        return Job(r["id"], r["name"], r["hpgl"].split("\n"), r["file_id"], json.loads(r["params"]))
+
+    async def max_job_id(self) -> int:
+        rows, _ = await self.run("SELECT COALESCE(MAX(id),0) AS m FROM jobs")
+        return rows[0]["m"]
+
+    async def fail_interrupted(self) -> None:
+        await self.run("UPDATE jobs SET state='failed', error='interrupted by restart', finished_at=? "
+                       "WHERE state IN ('queued','running','paused')", (time.time(),))

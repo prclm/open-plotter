@@ -18,6 +18,9 @@ class PlotterState:
     speed: int | None = None
     force: int | None = None
     last_error: str | None = None
+    active_job: str | None = None
+    last_job: str | None = None
+    queue_length: int = 0
 
     def snapshot(self) -> dict:
         return asdict(self)
@@ -29,6 +32,7 @@ class StateTracker:
         self.state = PlotterState()
         bus.subscribe("plotter.*", self._on_plotter)
         bus.subscribe("terminal.tx", self._on_tx)
+        bus.subscribe("job.*", self._on_job)
 
     async def _on_plotter(self, topic: str, p: dict) -> None:
         s = self.state
@@ -49,3 +53,14 @@ class StateTracker:
                 changed = True
         if changed:
             await self.bus.publish("state.changed", self.state.snapshot())
+
+    async def _on_job(self, topic: str, p: dict) -> None:
+        if topic == "job.progress":
+            return
+        s = self.state
+        s.queue_length = p.get("queue_length", s.queue_length)
+        if topic in ("job.started", "job.paused", "job.resumed"):
+            s.active_job = p.get("name")
+        elif topic in ("job.done", "job.cancelled", "job.failed"):
+            s.active_job, s.last_job = None, p.get("name")
+        await self.bus.publish("state.changed", s.snapshot())

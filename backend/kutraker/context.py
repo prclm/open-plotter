@@ -7,6 +7,7 @@ from pathlib import Path
 
 from kutter.drivers import PlotterDriver
 from kutter.events import EventBus
+from kutter.job_queue import JobQueue
 from kutter.serial_manager import SerialManager
 from kutter.state import StateTracker
 
@@ -23,6 +24,7 @@ class Context:
     upload_dir: Path
     max_upload_bytes: int
     file_lock: asyncio.Lock = dataclass_field(default_factory=asyncio.Lock)
+    queue: JobQueue
 
     def status(self) -> dict:
         return {**self.tracker.state.snapshot(), "driver": self.driver.name,

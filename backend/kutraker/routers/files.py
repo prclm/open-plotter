@@ -40,7 +40,7 @@ class MaterialIn(BaseModel):
     overcut_mm: float = Field(0.0, ge=0, le=10)
 
 
-async def _prepare(request: Request, fid: int, p: ConvertParams):
+async def prepare_conversion(request: Request, fid: int, p: ConvertParams):
     ctx = request.app.state.ctx
     f = await ctx.db.get_file(fid)
     if not f:
