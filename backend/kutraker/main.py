@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,14 +13,16 @@ from kutter.state import StateTracker
 
 from .config import Settings, settings as default_settings
 from .context import Context
-from .routers import console, serial
+from .db import Database
+from .routers import console, files, serial
 from .ws import WebSocketHub
 
 
 def create_app(settings: Settings = default_settings, transport_factory=SerialTransport) -> FastAPI:
     bus = EventBus()
     tracker = StateTracker(bus)
-    ctx = Context(bus, SerialManager(bus, transport_factory), create_driver(settings.driver), tracker)
+    ctx = Context(bus, SerialManager(bus, transport_factory), create_driver(settings.driver), tracker,
+                  Database(settings.db_path), Path(settings.upload_dir), settings.max_upload_bytes)
     hub = WebSocketHub()
     bus.subscribe("*", hub)
 
@@ -34,6 +37,7 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
                        allow_methods=["*"], allow_headers=["*"])
     app.include_router(serial.router)
     app.include_router(console.router)
+    app.include_router(files.router)
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket) -> None:

@@ -35,9 +35,9 @@ class FakeTransport(Transport):
 
 
 @pytest.fixture
-def client():
+def client(tmp_path):
     FakeTransport.instances.clear()
-    with TestClient(create_app(Settings(), FakeTransport)) as c:
+    with TestClient(create_app(Settings(db_path=":memory:", upload_dir=str(tmp_path)), FakeTransport)) as c:
         yield c
 
 

@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from pydantic import BaseModel, Field
+
+from kutter.svg_importer import Transform, apply_overcut, apply_transform, bounds, import_svg
+
+router = APIRouter(prefix="/api/v1", tags=["files"])
+
+
+class ConvertParams(BaseModel):
+    scale: float = Field(1.0, gt=0, le=1000)
+    rotate_deg: float = 0.0
+    mirror_x: bool = False
+    mirror_y: bool = False
+    offset_x_mm: float = Field(0.0, ge=0)
+    offset_y_mm: float = Field(0.0, ge=0)
+    speed: int = Field(30, ge=1, le=80)
+    force: int = Field(100, ge=0, le=500)
+    material_id: int | None = None
+    material_width_mm: float | None = Field(None, gt=0)
+    overcut_mm: float = Field(0.0, ge=0, le=10)
+    tolerance_mm: float = Field(0.2, ge=0.01, le=5)
+
+
+class MaterialIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    width_mm: float = Field(gt=0)
+    speed: int | None = Field(None, ge=1, le=80)
+    force: int | None = Field(None, ge=0, le=500)
+    blade_offset_mm: float = Field(0.0, ge=0)
+    overcut_mm: float = Field(0.0, ge=0, le=10)
+
+
+async def _prepare(request: Request, fid: int, p: ConvertParams):
+    ctx = request.app.state.ctx
+    f = await ctx.db.get_file(fid)
+    if not f:
+        raise HTTPException(404, "file not found")
+    width, overcut = p.material_width_mm, p.overcut_mm
+    if p.material_id is not None:
+        m = await ctx.db.get_material(p.material_id)
+        if not m:
+            raise HTTPException(404, "material not found")
+        width = width or m["width_mm"]
+    try:
+        res = import_svg(Path(f["path"]).read_bytes(), p.tolerance_mm)
+        t = Transform(p.scale, p.rotate_deg, p.mirror_x, p.mirror_y, p.offset_x_mm, p.offset_y_mm)
+        paths = apply_overcut(apply_transform(res.paths, t, width), overcut)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return ctx, paths
+
+
+@router.post("/files", status_code=201)
+async def upload(request: Request, file: UploadFile = File(...)) -> dict:
+    ctx = request.app.state.ctx
+    data = await file.read(ctx.max_upload_bytes + 1)
+    if len(data) > ctx.max_upload_bytes:
+        raise HTTPException(413, "file too large")
+    try:
+        res = import_svg(data)
+    except Exception as e:
+        raise HTTPException(422, f"invalid SVG: {e}") from e
+    sha = hashlib.sha256(data).hexdigest()
+    ctx.upload_dir.mkdir(parents=True, exist_ok=True)
+    path = ctx.upload_dir / f"{sha}.svg"
+    path.write_bytes(data)
+    name = Path(file.filename or "upload.svg").name
+    return await ctx.db.add_file(name, str(path), sha, res.width_mm, res.height_mm)
+
+
+@router.get("/files")
+async def list_files(request: Request) -> list[dict]:
+    return await request.app.state.ctx.db.list_files()
+
+
+@router.get("/files/{fid}")
+async def get_file(fid: int, request: Request) -> dict:
+    f = await request.app.state.ctx.db.get_file(fid)
+    if not f:
+        raise HTTPException(404, "file not found")
+    return f
+
+
+@router.delete("/files/{fid}", status_code=204)
+async def delete_file(fid: int, request: Request) -> None:
+    ctx = request.app.state.ctx
+    f = await ctx.db.get_file(fid)
+    if f:
+        await ctx.db.delete_file(fid)
+        Path(f["path"]).unlink(missing_ok=True)
+
+
+@router.post("/files/{fid}/preview")
+async def preview(fid: int, p: ConvertParams, request: Request) -> dict:
+    _, paths = await _prepare(request, fid, p)
+    x0, y0, x1, y1 = bounds(paths)
+    return {"width_mm": x1, "height_mm": y1, "paths": paths}
+
+
+@router.post("/files/{fid}/convert")
+async def convert(fid: int, p: ConvertParams, request: Request) -> dict:
+    ctx, paths = await _prepare(request, fid, p)
+    lines = ctx.driver.generate(paths, speed=p.speed, force=p.force)
+    x0, y0, x1, y1 = bounds(paths)
+    return {"driver": ctx.driver.name, "width_mm": x1, "height_mm": y1, "lines": lines, "count": len(lines)}
+
+
+@router.get("/materials")
+async def list_materials(request: Request) -> list[dict]:
+    return await request.app.state.ctx.db.list_materials()
+
+
+@router.post("/materials", status_code=201)
+async def add_material(m: MaterialIn, request: Request) -> dict:
+    try:
+        return await request.app.state.ctx.db.add_material(m.model_dump())
+    except Exception as e:
+        raise HTTPException(409, f"cannot create material: {e}") from e
+
+
+@router.delete("/materials/{mid}", status_code=204)
+async def delete_material(mid: int, request: Request) -> None:
+    await request.app.state.ctx.db.delete_material(mid)
