@@ -10,6 +10,8 @@ services:
     environment:
       KUTTER_DB_PATH: /data/kutter.db
       KUTTER_UPLOAD_DIR: /data/uploads
+    group_add:
+      - "${KUTTER_SERIAL_GID:-20}"
     volumes:
       - kutter-data:/data
     devices:
