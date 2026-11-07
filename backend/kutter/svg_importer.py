@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import math
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from svgpathtools import svg2paths2
@@ -10,6 +11,7 @@ from svgpathtools import svg2paths2
 from .types import Polyline
 
 PX_PER_MM = 96 / 25.4
+MAX_SVG_POINTS = 100_000
 
 
 @dataclass
@@ -29,21 +31,40 @@ class ImportResult:
     height_mm: float
 
 
-def _flatten(path, tolerance_mm: float) -> list[Polyline]:
+def _flatten(paths, tolerance_mm: float) -> list[Polyline]:
+    if not math.isfinite(tolerance_mm) or tolerance_mm <= 0:
+        raise ValueError("tolerance must be finite and greater than zero")
     polys: list[Polyline] = []
-    for sub in path.continuous_subpaths():
-        pts: Polyline = []
-        for seg in sub:
-            length_mm = seg.length() / PX_PER_MM
-            n = 1 if seg.__class__.__name__ == "Line" else max(2, int(length_mm / tolerance_mm))
-            if not pts:
-                p = seg.point(0)
-                pts.append((p.real / PX_PER_MM, p.imag / PX_PER_MM))
-            for i in range(1, n + 1):
-                p = seg.point(i / n)
-                pts.append((p.real / PX_PER_MM, p.imag / PX_PER_MM))
-        if len(pts) > 1:
-            polys.append(pts)
+    point_count = 0
+    for path in paths:
+        for sub in path.continuous_subpaths():
+            pts: Polyline = []
+            for seg in sub:
+                length_mm = seg.length() / PX_PER_MM
+                if not math.isfinite(length_mm) or length_mm < 0:
+                    raise ValueError("SVG contains non-finite geometry")
+                samples = length_mm / tolerance_mm
+                if not math.isfinite(samples):
+                    raise ValueError("SVG contains excessive geometry")
+                n = 1 if seg.__class__.__name__ == "Line" else max(2, int(samples))
+                required = n + (not pts)
+                if point_count + required > MAX_SVG_POINTS:
+                    raise ValueError("SVG exceeds the point limit")
+                point_count += required
+                if not pts:
+                    p = seg.point(0)
+                    point = (p.real / PX_PER_MM, p.imag / PX_PER_MM)
+                    if not all(map(math.isfinite, point)):
+                        raise ValueError("SVG contains non-finite geometry")
+                    pts.append(point)
+                for i in range(1, n + 1):
+                    p = seg.point(i / n)
+                    point = (p.real / PX_PER_MM, p.imag / PX_PER_MM)
+                    if not all(map(math.isfinite, point)):
+                        raise ValueError("SVG contains non-finite geometry")
+                    pts.append(point)
+            if len(pts) > 1:
+                polys.append(pts)
     return polys
 
 
@@ -54,8 +75,11 @@ def bounds(paths: list[Polyline]) -> tuple[float, float, float, float]:
 
 
 def import_svg(data: bytes, tolerance_mm: float = 0.2) -> ImportResult:
+    root = ET.fromstring(data)
+    if any("transform" in element.attrib for element in root.iter()):
+        raise ValueError("SVG transforms are not supported")
     paths, _, _ = svg2paths2(io.StringIO(data.decode("utf-8")))
-    polys = [pl for p in paths for pl in _flatten(p, tolerance_mm)]
+    polys = _flatten(paths, tolerance_mm)
     if not polys:
         raise ValueError("SVG contains no drawable paths")
     x0, y0, x1, y1 = bounds(polys)
@@ -98,6 +122,12 @@ def apply_overcut(paths: list[Polyline], overcut_mm: float) -> list[Polyline]:
     res: list[Polyline] = []
     for pl in paths:
         if len(pl) > 2 and math.dist(pl[0], pl[-1]) < 1e-6:
+            perimeter = sum(math.dist(a, b) for a, b in zip(pl, pl[1:]))
+            if perimeter == 0:
+                res.append(pl)
+                continue
+            if overcut_mm > perimeter:
+                raise ValueError("overcut exceeds the closed contour perimeter")
             extra: Polyline = []
             remaining = overcut_mm
             for a, b in zip(pl, pl[1:]):

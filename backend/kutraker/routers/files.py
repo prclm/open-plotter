@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from kutter.svg_importer import Transform, apply_overcut, apply_transform, bounds, import_svg
 
@@ -12,6 +13,8 @@ router = APIRouter(prefix="/api/v1", tags=["files"])
 
 
 class ConvertParams(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     scale: float = Field(1.0, gt=0, le=1000)
     rotate_deg: float = 0.0
     mirror_x: bool = False
@@ -27,6 +30,8 @@ class ConvertParams(BaseModel):
 
 
 class MaterialIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     name: str = Field(min_length=1, max_length=80)
     width_mm: float = Field(gt=0)
     speed: int | None = Field(None, ge=1, le=80)
@@ -47,9 +52,12 @@ async def _prepare(request: Request, fid: int, p: ConvertParams):
             raise HTTPException(404, "material not found")
         width = width or m["width_mm"]
     try:
-        res = import_svg(Path(f["path"]).read_bytes(), p.tolerance_mm)
-        t = Transform(p.scale, p.rotate_deg, p.mirror_x, p.mirror_y, p.offset_x_mm, p.offset_y_mm)
-        paths = apply_overcut(apply_transform(res.paths, t, width), overcut)
+        def prepare():
+            res = import_svg(Path(f["path"]).read_bytes(), p.tolerance_mm)
+            t = Transform(p.scale, p.rotate_deg, p.mirror_x, p.mirror_y, p.offset_x_mm, p.offset_y_mm)
+            return apply_overcut(apply_transform(res.paths, t, width), overcut)
+
+        paths = await asyncio.to_thread(prepare)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     return ctx, paths
@@ -62,15 +70,16 @@ async def upload(request: Request, file: UploadFile = File(...)) -> dict:
     if len(data) > ctx.max_upload_bytes:
         raise HTTPException(413, "file too large")
     try:
-        res = import_svg(data)
+        res = await asyncio.to_thread(import_svg, data)
     except Exception as e:
         raise HTTPException(422, f"invalid SVG: {e}") from e
     sha = hashlib.sha256(data).hexdigest()
-    ctx.upload_dir.mkdir(parents=True, exist_ok=True)
-    path = ctx.upload_dir / f"{sha}.svg"
-    path.write_bytes(data)
     name = Path(file.filename or "upload.svg").name
-    return await ctx.db.add_file(name, str(path), sha, res.width_mm, res.height_mm)
+    async with ctx.file_lock:
+        await asyncio.to_thread(ctx.upload_dir.mkdir, parents=True, exist_ok=True)
+        path = ctx.upload_dir / f"{sha}.svg"
+        await asyncio.to_thread(path.write_bytes, data)
+        return await ctx.db.add_file(name, str(path), sha, res.width_mm, res.height_mm)
 
 
 @router.get("/files")
@@ -89,24 +98,25 @@ async def get_file(fid: int, request: Request) -> dict:
 @router.delete("/files/{fid}", status_code=204)
 async def delete_file(fid: int, request: Request) -> None:
     ctx = request.app.state.ctx
-    f = await ctx.db.get_file(fid)
-    if f:
-        await ctx.db.delete_file(fid)
-        Path(f["path"]).unlink(missing_ok=True)
+    async with ctx.file_lock:
+        f = await ctx.db.get_file(fid)
+        if f:
+            await ctx.db.delete_file(fid)
+            await asyncio.to_thread(Path(f["path"]).unlink, missing_ok=True)
 
 
 @router.post("/files/{fid}/preview")
 async def preview(fid: int, p: ConvertParams, request: Request) -> dict:
     _, paths = await _prepare(request, fid, p)
-    x0, y0, x1, y1 = bounds(paths)
+    x0, y0, x1, y1 = await asyncio.to_thread(bounds, paths)
     return {"width_mm": x1, "height_mm": y1, "paths": paths}
 
 
 @router.post("/files/{fid}/convert")
 async def convert(fid: int, p: ConvertParams, request: Request) -> dict:
     ctx, paths = await _prepare(request, fid, p)
-    lines = ctx.driver.generate(paths, speed=p.speed, force=p.force)
-    x0, y0, x1, y1 = bounds(paths)
+    lines = await asyncio.to_thread(ctx.driver.generate, paths, speed=p.speed, force=p.force)
+    x0, y0, x1, y1 = await asyncio.to_thread(bounds, paths)
     return {"driver": ctx.driver.name, "width_mm": x1, "height_mm": y1, "lines": lines, "count": len(lines)}
 
 

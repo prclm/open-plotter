@@ -43,13 +43,12 @@ class Database:
 
     # files
     async def add_file(self, name: str, path: str, sha256: str, width_mm: float, height_mm: float) -> dict:
-        rows, _ = await self.run("SELECT * FROM files WHERE sha256=?", (sha256,))
-        if rows:
-            return rows[0]
-        _, fid = await self.run(
-            "INSERT INTO files(name,path,sha256,width_mm,height_mm,created_at) VALUES(?,?,?,?,?,?)",
+        await self.run(
+            "INSERT INTO files(name,path,sha256,width_mm,height_mm,created_at) VALUES(?,?,?,?,?,?) "
+            "ON CONFLICT(sha256) DO NOTHING",
             (name, path, sha256, width_mm, height_mm, time.time()))
-        return await self.get_file(fid)  # type: ignore[return-value]
+        rows, _ = await self.run("SELECT * FROM files WHERE sha256=?", (sha256,))
+        return rows[0]
 
     async def get_file(self, fid: int) -> dict | None:
         rows, _ = await self.run("SELECT * FROM files WHERE id=?", (fid,))
