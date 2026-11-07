@@ -21,5 +21,4 @@
 | [api/webhooks.md](api/webhooks.md) | Webhooks and health endpoints |
 | [security.md](security.md) | API key and hardening notes |
 | [frontend.md](frontend.md) | Kutsail: component structure, pages, data flow |
-
-More documents (drivers, API, integrations, frontend, deployment) arrive with the respective feature PRs and are linked here.
+| [deployment.md](deployment.md) | Docker Compose, serial passthrough, configuration |
