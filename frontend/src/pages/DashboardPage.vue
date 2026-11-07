@@ -9,6 +9,10 @@ import { usePlotterStore } from "../stores/plotter";
 const store = usePlotterStore();
 const s = computed(() => store.status);
 const active = computed(() => store.queue.active);
+
+async function act(fn: () => Promise<unknown>) {
+  try { await fn(); } catch (e) { store.error = (e as Error).message; }
+}
 </script>
 
 <template>
@@ -26,9 +30,9 @@ const active = computed(() => store.queue.active);
       <DashboardWidget title="Queue length" :value="s?.queue_length ?? store.queue.queued.length" />
     </div>
     <div v-if="active" class="flex gap-2">
-      <button v-if="active.state === 'running'" class="btn btn-ghost" @click="api.pause()">Pause</button>
-      <button v-else class="btn" @click="api.resume()">Resume</button>
-      <button class="btn btn-danger" @click="api.cancel()">Cancel</button>
+      <button v-if="active.state === 'running'" class="btn btn-ghost" @click="act(api.pause)">Pause</button>
+      <button v-else class="btn" @click="act(api.resume)">Resume</button>
+      <button class="btn btn-danger" @click="act(api.cancel)">Cancel</button>
     </div>
     <p v-if="s?.last_error" class="text-sm text-rose-400">Last error: {{ s.last_error }}</p>
   </div>

@@ -59,7 +59,7 @@ onMounted(load);
       </ul>
       <form class="flex flex-wrap gap-2 text-sm" @submit.prevent="guard(() => api.addWebhook(hook.url, hook.events, hook.secret))">
         <input v-model="hook.url" type="url" required placeholder="https://..." class="input flex-1" />
-        <input v-model="hook.events" class="input w-56" />
+        <input v-model="hook.events" aria-label="Comma-separated webhook event topics" class="input w-56" />
         <input v-model="hook.secret" type="password" placeholder="secret (optional)" class="input w-40" />
         <button class="btn">Add</button>
       </form>

@@ -13,6 +13,7 @@ const selected = ref<FileRecord | null>(null);
 const preview = ref<Preview | null>(null);
 const msg = ref("");
 const err = ref("");
+let previewRequest = 0;
 const params = reactive<ConvertParams>({
   scale: 1, rotate_deg: 0, mirror_x: false, mirror_y: false, offset_x_mm: 0, offset_y_mm: 0,
   speed: 30, force: 100, material_id: null, overcut_mm: 0,
@@ -30,10 +31,17 @@ async function upload(e: Event) {
 }
 
 async function refreshPreview() {
-  if (!selected.value) return;
+  const request = ++previewRequest;
+  const file = selected.value;
+  preview.value = null;
   err.value = "";
-  try { preview.value = await api.preview(selected.value.id, params); }
-  catch (x) { err.value = (x as Error).message; preview.value = null; }
+  if (!file) return;
+  try {
+    const result = await api.preview(file.id, params);
+    if (request === previewRequest) preview.value = result;
+  } catch (x) {
+    if (request === previewRequest) err.value = (x as Error).message;
+  }
 }
 
 async function plot() {
@@ -44,13 +52,16 @@ async function plot() {
 }
 
 async function remove(f: FileRecord) {
-  await api.deleteFile(f.id);
-  if (selected.value?.id === f.id) { selected.value = null; preview.value = null; }
-  await load();
+  err.value = "";
+  try {
+    await api.deleteFile(f.id);
+    if (selected.value?.id === f.id) { selected.value = null; preview.value = null; }
+    await load();
+  } catch (x) { err.value = (x as Error).message; }
 }
 
 watch([selected, () => ({ ...params })], refreshPreview, { deep: true });
-onMounted(load);
+onMounted(() => load().catch((x) => { err.value = (x as Error).message; }));
 </script>
 
 <template>
