@@ -91,40 +91,51 @@ class SerialManager:
         return bool(self.transport and self.transport.is_open)
 
     async def connect(self, settings: SerialSettings) -> None:
-        if self.connected:
-            await self.disconnect()
-        t = self._factory(settings)
-        await t.open()
-        self.transport = t
-        self._rx_task = asyncio.create_task(self._rx_loop())
-        await self.bus.publish("plotter.connected", {"port": settings.port, "baudrate": settings.baudrate})
+        async with self._lock:
+            await self._disconnect_locked()
+            transport = self._factory(settings)
+            await transport.open()
+            self.transport = transport
+            self._rx_task = asyncio.create_task(self._rx_loop(transport))
+            await self.bus.publish(
+                "plotter.connected", {"port": settings.port, "baudrate": settings.baudrate}
+            )
 
     async def disconnect(self) -> None:
-        if self._rx_task:
-            self._rx_task.cancel()
-            self._rx_task = None
-        if self.transport:
-            await self.transport.close()
-            self.transport = None
-        await self.bus.publish("plotter.disconnected")
+        async with self._lock:
+            await self._disconnect_locked()
+
+    async def _disconnect_locked(self) -> None:
+        transport, self.transport = self.transport, None
+        rx_task, self._rx_task = self._rx_task, None
+        if rx_task:
+            rx_task.cancel()
+            await asyncio.gather(rx_task, return_exceptions=True)
+        if transport:
+            await transport.close()
+        if transport or rx_task:
+            await self.bus.publish("plotter.disconnected")
 
     async def write_line(self, line: str, terminator: bytes = b"\n") -> None:
-        if not self.connected:
-            raise ConnectionError("plotter not connected")
         async with self._lock:
+            if not self.connected:
+                raise ConnectionError("plotter not connected")
             await self.transport.write(line.encode("ascii") + terminator)  # type: ignore[union-attr]
         await self.bus.publish("terminal.tx", {"data": line})
 
-    async def _rx_loop(self) -> None:
+    async def _rx_loop(self, transport: Transport) -> None:
         try:
             while True:
-                data = await self.transport.read_available()  # type: ignore[union-attr]
+                data = await transport.read_available()
                 if data:
                     await self.bus.publish("terminal.rx", {"data": data.decode("ascii", "replace")})
                 await asyncio.sleep(0.05)
         except asyncio.CancelledError:
             pass
         except Exception as e:  # port vanished (USB unplugged)
-            self.transport = None
-            await self.bus.publish("plotter.error", {"error": str(e)})
-            await self.bus.publish("plotter.disconnected")
+            async with self._lock:
+                if self.transport is transport:
+                    self.transport = None
+                    self._rx_task = None
+                    await self.bus.publish("plotter.error", {"error": str(e)})
+                    await self.bus.publish("plotter.disconnected")

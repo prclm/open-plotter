@@ -20,5 +20,10 @@ async def send(req: SendRequest, request: Request) -> dict:
     if not ctx.serial.connected:
         raise HTTPException(409, "plotter not connected")
     for ln in lines:
-        await ctx.serial.write_line(ln, ctx.driver.terminator())
+        try:
+            await ctx.serial.write_line(ln, ctx.driver.terminator())
+        except ConnectionError as e:
+            raise HTTPException(409, "plotter not connected") from e
+        except Exception as e:
+            raise HTTPException(502, f"serial write failed: {e}") from e
     return {"sent": len(lines)}

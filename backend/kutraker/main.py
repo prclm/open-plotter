@@ -38,13 +38,14 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
     @app.websocket("/ws")
     async def ws(sock: WebSocket) -> None:
         await sock.accept()
-        hub.clients.add(sock)
-        await sock.send_json({"event": "state.changed", "data": ctx.status()})
+        hub.connect(sock, {"event": "state.changed", "data": ctx.status()})
         try:
             while True:
                 await sock.receive_text()  # keep-alive; the server only pushes
         except WebSocketDisconnect:
-            hub.clients.discard(sock)
+            pass
+        finally:
+            hub.disconnect(sock)
 
     return app
 
