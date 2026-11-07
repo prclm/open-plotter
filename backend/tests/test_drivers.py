@@ -23,6 +23,18 @@ def test_hpgl_driver_sequences():
     assert d.capabilities.units_per_mm == 40.0
 
 
+def test_hpgl_driver_uses_device_coordinate_scale():
+    d = create_driver("hpgl")
+    d.capabilities.units_per_mm = 20.0
+    assert d.generate([[(10.0, 10.0), (20.0, 20.0)]], speed=10, force=50) == [
+        "VS10;",
+        "FS50;",
+        "PU200,200;",
+        "PD400,400;",
+        "PU;",
+    ]
+
+
 def test_registry():
     assert "hpgl" in available()
     with pytest.raises(ValueError):
@@ -32,3 +44,11 @@ def test_registry():
         name = "dummy"
     register("dummy", Dummy)
     assert "dummy" in available()
+
+    class Broken:
+        def __init__(self):
+            raise KeyError("device setting")
+
+    register("broken", Broken)
+    with pytest.raises(KeyError, match="device setting"):
+        create_driver("broken")

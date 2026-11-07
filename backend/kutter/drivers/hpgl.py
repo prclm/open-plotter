@@ -32,4 +32,11 @@ class HPGLDriver(PlotterDriver):
         return ["PU;", "!PG;"]
 
     def generate(self, paths: list[Polyline], *, speed: int, force: int) -> list[str]:
-        return generate_hpgl(paths, speed=speed, force=force, drv=self, wrap=False)
+        return generate_hpgl(
+            paths,
+            speed=speed,
+            force=force,
+            drv=self,
+            wrap=False,
+            units_per_mm=self.capabilities.units_per_mm,
+        )

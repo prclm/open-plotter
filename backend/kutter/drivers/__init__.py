@@ -12,9 +12,10 @@ def register(name: str, cls: type[PlotterDriver]) -> None:
 
 def create_driver(name: str, **kw) -> PlotterDriver:
     try:
-        return _REGISTRY[name](**kw)
+        driver_cls = _REGISTRY[name]
     except KeyError:
         raise ValueError(f"unknown driver '{name}'") from None
+    return driver_cls(**kw)
 
 
 def available() -> list[str]:
