@@ -92,7 +92,8 @@ class SerialManager:
 
     async def connect(self, settings: SerialSettings) -> None:
         async with self._lock:
-            await self._disconnect_locked()
+            if self.transport or self._rx_task:
+                await self._disconnect_locked()
             transport = self._factory(settings)
             await transport.open()
             self.transport = transport
@@ -113,8 +114,7 @@ class SerialManager:
             await asyncio.gather(rx_task, return_exceptions=True)
         if transport:
             await transport.close()
-        if transport or rx_task:
-            await self.bus.publish("plotter.disconnected")
+        await self.bus.publish("plotter.disconnected")
 
     async def write_line(self, line: str, terminator: bytes = b"\n") -> None:
         async with self._lock:
