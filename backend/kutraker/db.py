@@ -9,7 +9,7 @@ import time
 from importlib.resources import files as pkg_files
 from pathlib import Path
 
-from kutter.job_queue import Job
+from kutter.job_queue import Job, JobState
 
 
 class Database:
@@ -84,12 +84,17 @@ class Database:
 
     # jobs (implements kutter.job_queue.JobStore)
     async def save(self, job: Job) -> None:
+        rows, _ = await self.run("SELECT id FROM jobs WHERE id=?", (job.id,))
+        if rows:
+            await self.run(
+                """UPDATE jobs SET state=?, progress=?, total=?, error=?,
+                   started_at=?, finished_at=? WHERE id=?""",
+                (job.state.value, job.progress, job.total, job.error,
+                 job.started_at, job.finished_at, job.id))
+            return
         await self.run(
             """INSERT INTO jobs(id,name,file_id,state,params,hpgl,progress,total,error,created_at,started_at,finished_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-               ON CONFLICT(id) DO UPDATE SET state=excluded.state, progress=excluded.progress,
-                 total=excluded.total, error=excluded.error,
-                 started_at=excluded.started_at, finished_at=excluded.finished_at""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
             (job.id, job.name, job.file_id, job.state.value, json.dumps(job.params), "\n".join(job.lines),
              job.progress, job.total, job.error, time.time(), job.started_at, job.finished_at))
 
@@ -101,11 +106,16 @@ class Database:
 
     async def last_finished(self) -> Job | None:
         rows, _ = await self.run(
-            "SELECT * FROM jobs WHERE state IN ('done','cancelled','failed') ORDER BY id DESC LIMIT 1")
+            "SELECT * FROM jobs WHERE started_at IS NOT NULL "
+            "AND state IN ('done','cancelled','failed') "
+            "ORDER BY finished_at DESC, started_at DESC, id DESC LIMIT 1")
         if not rows:
             return None
         r = rows[0]
-        return Job(r["id"], r["name"], r["hpgl"].split("\n"), r["file_id"], json.loads(r["params"]))
+        return Job(
+            r["id"], r["name"], r["hpgl"].split("\n"), r["file_id"], json.loads(r["params"]),
+            state=JobState(r["state"]), progress=r["progress"], error=r["error"],
+            started_at=r["started_at"], finished_at=r["finished_at"], total=r["total"])
 
     async def max_job_id(self) -> int:
         rows, _ = await self.run("SELECT COALESCE(MAX(id),0) AS m FROM jobs")

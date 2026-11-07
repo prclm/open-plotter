@@ -34,6 +34,7 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
         await ctx.db.fail_interrupted()
         queue._next_id = await ctx.db.max_job_id() + 1
         queue.last = await ctx.db.last_finished()
+        ctx.tracker.state.last_job = queue.last.name if queue.last else None
         queue.start()
         yield
         await queue.stop()

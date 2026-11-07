@@ -62,5 +62,6 @@ class StateTracker:
         if topic in ("job.started", "job.paused", "job.resumed"):
             s.active_job = p.get("name")
         elif topic in ("job.done", "job.cancelled", "job.failed"):
-            s.active_job, s.last_job = None, p.get("name")
+            if p.get("started_at") is not None:
+                s.active_job, s.last_job = None, p.get("name")
         await self.bus.publish("state.changed", s.snapshot())

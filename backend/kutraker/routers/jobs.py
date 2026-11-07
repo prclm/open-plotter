@@ -60,19 +60,19 @@ async def history(request: Request, limit: int = 50) -> list[dict]:
 @router.post("/pause")
 async def pause(request: Request) -> dict:
     q = request.app.state.ctx.queue
-    if not q.active:
+    job = await q.pause()
+    if not job:
         raise HTTPException(409, "no active job")
-    await q.pause()
-    return q.active.public()
+    return job.public()
 
 
 @router.post("/resume")
 async def resume(request: Request) -> dict:
     q = request.app.state.ctx.queue
-    if not q.active:
+    job = await q.resume()
+    if not job:
         raise HTTPException(409, "no active job")
-    await q.resume()
-    return q.active.public()
+    return job.public()
 
 
 @router.post("/cancel")

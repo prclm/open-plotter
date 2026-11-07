@@ -44,3 +44,12 @@ class PlotterDriver(ABC):
 
     def terminator(self) -> bytes:
         return b"\n"
+
+    def pen_state_after(self, line: str, pen_down: bool) -> bool:
+        return pen_down
+
+    def pen_up_command(self) -> str:
+        return "PU;"
+
+    def pen_down_command(self) -> str:
+        return "PD;"

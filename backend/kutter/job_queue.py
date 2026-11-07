@@ -71,25 +71,33 @@ class JobQueue:
         self._cancel = False
         self._task: asyncio.Task | None = None
         self._next_id = 1
+        self._stopping = False
+        self._pen_down = False
+        self._resume_pen_down = False
 
     @property
     def pending(self) -> list[Job]:
         return list(self._queue)
 
     def start(self) -> None:
+        self._stopping = False
         self._task = asyncio.create_task(self._worker())
 
     async def stop(self) -> None:
-        if self._task:
-            self._task.cancel()
+        task = self._task
+        self._stopping = True
+        self._resume.set()
+        self._wake.set()
+        if task:
+            await task
             self._task = None
 
     async def submit(self, name: str, lines: list[str], file_id: int | None = None,
                      params: dict | None = None) -> Job:
         job = Job(self._next_id, name, lines, file_id, params or {})
         self._next_id += 1
-        self._queue.append(job)
         await self.store.save(job)
+        self._queue.append(job)
         await self._emit("job.queued", job)
         self._wake.set()
         return job
@@ -110,18 +118,34 @@ class JobQueue:
                 return True
         return False
 
-    async def pause(self) -> None:
-        if self.active and self.active.state == JobState.RUNNING:
+    async def pause(self) -> Job | None:
+        job = self.active
+        if job and job.state == JobState.RUNNING:
+            self._resume_pen_down = self._pen_down
             self._resume.clear()
-            self.active.state = JobState.PAUSED
+            job.state = JobState.PAUSED
             await self._safe_pen_up()
-            await self._emit("job.paused", self.active)
+            if self.active is job and job.state == JobState.PAUSED:
+                await self.store.save(job)
+                await self._emit("job.paused", job)
+        return job
 
-    async def resume(self) -> None:
-        if self.active and self.active.state == JobState.PAUSED:
-            self.active.state = JobState.RUNNING
-            self._resume.set()
-            await self._emit("job.resumed", self.active)
+    async def resume(self) -> Job | None:
+        job = self.active
+        if job and job.state == JobState.PAUSED:
+            if self._resume_pen_down and not self._stopping:
+                command = self.driver.pen_down_command()
+                await self.serial.write_line(command, self.driver.terminator())
+                self._pen_down = self.driver.pen_state_after(command, self._pen_down)
+            if self.active is not job or job.state != JobState.PAUSED:
+                return job
+            self._resume_pen_down = False
+            job.state = JobState.RUNNING
+            await self.store.save(job)
+            if self.active is job and job.state == JobState.RUNNING:
+                self._resume.set()
+                await self._emit("job.resumed", job)
+        return job
 
     async def cancel(self) -> None:
         if self.active:
@@ -129,7 +153,7 @@ class JobQueue:
             self._resume.set()
 
     async def _worker(self) -> None:
-        while True:
+        while not self._stopping:
             if not self._queue:
                 self._wake.clear()
                 await self._wake.wait()
@@ -140,23 +164,34 @@ class JobQueue:
         self.active, self._cancel = job, False
         job.state, job.started_at = JobState.RUNNING, time.time()
         job.total, job.progress = len(self._framed(job)), 0
+        self._pen_down = False
+        await self.store.save(job)
         await self._emit("job.started", job)
         try:
             for line in self._framed(job):
                 await self._resume.wait()
-                if self._cancel:
+                if self._cancel or self._stopping:
                     raise JobCancelled
                 await self.serial.write_line(line, self.driver.terminator())
+                self._pen_down = self.driver.pen_state_after(line, self._pen_down)
                 job.progress += 1
                 if job.progress % 10 == 0 or job.progress == job.total:
+                    await self.store.save(job)
                     await self._emit("job.progress", job)
             job.state = JobState.DONE
         except JobCancelled:
             await self._safe_pen_up()
             job.state = JobState.CANCELLED
+        except asyncio.CancelledError:
+            await self._safe_pen_up()
+            job.state = JobState.CANCELLED
+            raise
         except Exception as e:
             job.state, job.error = JobState.FAILED, str(e)
         finally:
+            if job.state in (JobState.RUNNING, JobState.PAUSED):
+                await self._safe_pen_up()
+                job.state = JobState.CANCELLED
             job.finished_at = time.time()
             self.active, self.last = None, job
             self._resume.set()
@@ -169,9 +204,10 @@ class JobQueue:
 
     async def _safe_pen_up(self) -> None:
         try:
-            await self.serial.write_line("PU;", self.driver.terminator())
+            await self.serial.write_line(self.driver.pen_up_command(), self.driver.terminator())
         except Exception:
             pass
+        self._pen_down = False
 
     async def _emit(self, topic: str, job: Job) -> None:
         await self.bus.publish(topic, {**job.public(), "queue_length": len(self._queue)})
