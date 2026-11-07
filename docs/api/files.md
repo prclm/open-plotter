@@ -1,0 +1,41 @@
+# Files, conversion and materials API
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/v1/files` | Upload SVG (multipart field `file`); returns file record (deduplicated by SHA-256) |
+| GET | `/api/v1/files` | List files |
+| GET | `/api/v1/files/{id}` | File metadata (`width_mm`, `height_mm`) |
+| DELETE | `/api/v1/files/{id}` | Delete file and its stored upload |
+| POST | `/api/v1/files/{id}/preview` | Transformed polylines in mm for rendering |
+| POST | `/api/v1/files/{id}/convert` | Generate device commands (does not send anything) |
+| GET/POST | `/api/v1/materials` | List / create material profiles |
+| DELETE | `/api/v1/materials/{id}` | Delete a material |
+
+## Transform / convert parameters (`preview`, `convert`)
+
+| Field | Default | Notes |
+|---|---|---|
+| `scale` | 1.0 | > 0 |
+| `rotate_deg` | 0 | about the design centre |
+| `mirror_x`, `mirror_y` | false | |
+| `offset_x_mm`, `offset_y_mm` | 0 | ≥ 0, applied after normalisation |
+| `speed` | 30 | 1-80 (`VS`) |
+| `force` | 100 | 0-500 (`FS`) |
+| `material_id` | null | uses the material's width |
+| `material_width_mm` | null | overrides the material width |
+| `overcut_mm` | 0 | 0-10 |
+| `tolerance_mm` | 0.2 | curve flattening |
+
+## Responses
+
+`preview`: `{"width_mm": 100.0, "height_mm": 50.0, "paths": [[[x, y], ...]]}`
+
+`convert`: `{"driver": "hpgl", "width_mm": ..., "height_mm": ..., "lines": ["VS30;", ...], "count": 12}`
+
+Errors: `404` unknown file/material, `413` upload too large, `422` invalid SVG or design wider than the material.
+
+## Material profile
+
+```json
+{"name": "Vinyl 500", "width_mm": 500, "speed": 30, "force": 120, "blade_offset_mm": 0.25, "overcut_mm": 0.5}
+```

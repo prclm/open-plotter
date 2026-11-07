@@ -9,6 +9,7 @@
 | Area | Document |
 |---|---|
 | Serial, console, status, WebSocket | [serial-console.md](serial-console.md) |
+| Files, conversion, materials | [files.md](files.md) |
 
 More areas are added by later PRs (files, jobs, webhooks).
 

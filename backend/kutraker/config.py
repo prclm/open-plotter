@@ -6,6 +6,9 @@ class Settings(BaseSettings):
 
     driver: str = "hpgl"
     cors_origins: list[str] = ["*"]
+    db_path: str = "/data/kutter.db"
+    upload_dir: str = "/data/uploads"
+    max_upload_bytes: int = 10 * 1024 * 1024
 
 
 settings = Settings()
