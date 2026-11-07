@@ -1,0 +1,51 @@
+"""Live plotter state derived from bus events (no direct coupling to serial or API)."""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass
+
+from .events import EventBus
+
+_SPEED = re.compile(r"\bVS\s*(\d+)")
+_FORCE = re.compile(r"\bFS\s*(\d+)")
+
+
+@dataclass
+class PlotterState:
+    connected: bool = False
+    port: str | None = None
+    baudrate: int | None = None
+    speed: int | None = None
+    force: int | None = None
+    last_error: str | None = None
+
+    def snapshot(self) -> dict:
+        return asdict(self)
+
+
+class StateTracker:
+    def __init__(self, bus: EventBus) -> None:
+        self.bus = bus
+        self.state = PlotterState()
+        bus.subscribe("plotter.*", self._on_plotter)
+        bus.subscribe("terminal.tx", self._on_tx)
+
+    async def _on_plotter(self, topic: str, p: dict) -> None:
+        s = self.state
+        if topic == "plotter.connected":
+            s.connected, s.port, s.baudrate, s.last_error = True, p.get("port"), p.get("baudrate"), None
+        elif topic == "plotter.disconnected":
+            s.connected, s.port, s.baudrate = False, None, None
+        elif topic == "plotter.error":
+            s.last_error = p.get("error")
+        await self.bus.publish("state.changed", s.snapshot())
+
+    async def _on_tx(self, topic: str, p: dict) -> None:
+        data, changed = p.get("data", ""), False
+        for rx, attr in ((_SPEED, "speed"), (_FORCE, "force")):
+            m = rx.findall(data)
+            if m:
+                setattr(self.state, attr, int(m[-1]))
+                changed = True
+        if changed:
+            await self.bus.publish("state.changed", self.state.snapshot())

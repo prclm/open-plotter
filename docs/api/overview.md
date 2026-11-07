@@ -1,0 +1,17 @@
+# API overview (Kutraker)
+
+- Base path: `/api/v1`, JSON everywhere. Interactive docs: `/docs` (Swagger) and `/redoc`.
+- Errors: standard FastAPI `{"detail": "..."}` with `409` (wrong state, e.g. not connected), `422` (validation), `502` (device/port error).
+- Configuration via environment (`KUTTER_*`, see `backend/kutraker/config.py`).
+
+## Endpoints by area
+
+| Area | Document |
+|---|---|
+| Serial, console, status, WebSocket | [serial-console.md](serial-console.md) |
+
+More areas are added by later PRs (files, jobs, webhooks).
+
+## WebSocket `/ws`
+
+The server pushes every EventBus event as `{"event": "<topic>", "data": {...}}`. On connect the client first receives the current `state.changed` snapshot. Client messages are ignored (used as keep-alive). Topics are listed in [../architecture.md](../architecture.md).

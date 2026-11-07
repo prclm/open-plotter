@@ -8,5 +8,8 @@
 | [roadmap.md](roadmap.md) | Phases and related issues |
 | [drivers.md](drivers.md) | Driver interface and how to add a device |
 | [hpgl-reference.md](hpgl-reference.md) | Supported HPGL subset |
+| [hardware-setup.md](hardware-setup.md) | HSP-720 serial settings, permissions, smoke test |
+| [api/overview.md](api/overview.md) | API conventions and WebSocket |
+| [api/serial-console.md](api/serial-console.md) | Serial, console, status endpoints |
 
 More documents (drivers, API, integrations, frontend, deployment) arrive with the respective feature PRs and are linked here.
