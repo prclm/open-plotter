@@ -11,6 +11,8 @@
 | Serial, console, status, WebSocket | [serial-console.md](serial-console.md) |
 | Files, conversion, materials | [files.md](files.md) |
 | Jobs | [jobs.md](jobs.md) |
+| Webhooks, health | [webhooks.md](webhooks.md) |
+| MQTT / Home Assistant | [../integrations/mqtt.md](../integrations/mqtt.md) |
 
 More areas are added by later PRs (files, jobs, webhooks).
 

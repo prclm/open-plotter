@@ -15,5 +15,10 @@
 | [api/files.md](api/files.md) | Files, conversion and materials endpoints |
 | [job-lifecycle.md](job-lifecycle.md) | Job states, execution, persistence, events |
 | [api/jobs.md](api/jobs.md) | Jobs endpoints |
+| [integrations/mqtt.md](integrations/mqtt.md) | MQTT topics and configuration |
+| [integrations/home-assistant.md](integrations/home-assistant.md) | Home Assistant (MQTT discovery, REST) |
+| [integrations/webhooks.md](integrations/webhooks.md) | Webhook delivery and signatures |
+| [api/webhooks.md](api/webhooks.md) | Webhooks and health endpoints |
+| [security.md](security.md) | API key and hardening notes |
 
 More documents (drivers, API, integrations, frontend, deployment) arrive with the respective feature PRs and are linked here.
