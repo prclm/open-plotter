@@ -17,10 +17,12 @@ class MqttBridge:
     def __init__(self, bus: EventBus, *, host: str, port: int, prefix: str,
                  username: str | None = None, password: str | None = None,
                  ha_discovery: bool = True,
+                 initial_state: dict | None = None,
                  on_command: Callable[[str, dict], Any] | None = None) -> None:
         self.bus, self.prefix, self.ha = bus, prefix, ha_discovery
         self.on_command = on_command
         self.host, self.port = host, port
+        self._state = initial_state
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         if username:
             self.client.username_pw_set(username, password)
@@ -31,9 +33,9 @@ class MqttBridge:
 
     async def start(self) -> None:
         self._loop = asyncio.get_running_loop()
+        self.bus.subscribe("*", self._on_event)
         self.client.connect_async(self.host, self.port)
         self.client.loop_start()
-        self.bus.subscribe("*", self._on_event)
 
     async def stop(self) -> None:
         self.client.publish(f"{self.prefix}/availability", "offline", retain=True)
@@ -41,7 +43,11 @@ class MqttBridge:
         self.client.disconnect()
 
     def _on_connect(self, client, userdata, flags, rc, props=None) -> None:
+        if rc != 0:
+            return
         client.publish(f"{self.prefix}/availability", "online", retain=True)
+        if self._state is not None:
+            client.publish(f"{self.prefix}/state", json.dumps(self._state), retain=True)
         client.subscribe(f"{self.prefix}/cmd/#")
         if self.ha:
             self._discovery()
@@ -63,6 +69,7 @@ class MqttBridge:
             return
         self.client.publish(f"{self.prefix}/event/{topic.replace('.', '/')}", json.dumps(payload))
         if topic.startswith("state"):
+            self._state = payload
             self.client.publish(f"{self.prefix}/state", json.dumps(payload), retain=True)
 
     def _discovery(self) -> None:
@@ -84,5 +91,6 @@ class MqttBridge:
         for cmd in ("pause", "resume", "cancel"):
             self.client.publish(
                 f"homeassistant/button/kutter_{cmd}/config",
-                json.dumps({"device": dev, "name": cmd.title(), "unique_id": f"kutter_{cmd}",
+                json.dumps({"device": dev, "availability_topic": f"{self.prefix}/availability",
+                            "name": cmd.title(), "unique_id": f"kutter_{cmd}",
                             "command_topic": f"{self.prefix}/cmd/{cmd}", "payload_press": "{}"}), retain=True)

@@ -38,6 +38,7 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
         bus, host=settings.mqtt_host, port=settings.mqtt_port, prefix=settings.mqtt_prefix,
         username=settings.mqtt_username, password=settings.mqtt_password,
         ha_discovery=settings.mqtt_ha_discovery,
+        initial_state=tracker.state.snapshot(),
         on_command=lambda cmd, payload: handle_command(ctx, cmd, payload),
     ) if settings.mqtt_enabled else None
 
@@ -53,9 +54,10 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
         yield
         if mqtt_bridge:
             await mqtt_bridge.stop()
-        await dispatcher.client.aclose()
         await queue.stop()
         await ctx.serial.disconnect()
+        await dispatcher.drain()
+        await dispatcher.client.aclose()
 
     app = FastAPI(title="Kutraker", version="0.1.0", lifespan=lifespan)
     app.state.ctx = ctx

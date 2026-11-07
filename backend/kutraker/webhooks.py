@@ -46,6 +46,7 @@ class WebhookDispatcher:
                 headers["X-Kutter-Signature"] = hmac.new(
                     hook["secret"].encode(), body.encode(), hashlib.sha256).hexdigest()
             try:
-                await self.client.post(hook["url"], content=body, headers=headers)
+                response = await self.client.post(hook["url"], content=body, headers=headers)
+                response.raise_for_status()
             except httpx.HTTPError as e:
                 log.warning("webhook %s failed: %s", hook["url"], e)

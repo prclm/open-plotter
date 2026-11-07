@@ -6,7 +6,10 @@ from fastapi import HTTPException, Request, WebSocket
 
 
 def _ok(expected: str | None, given: str | None) -> bool:
-    return expected is None or (given is not None and hmac.compare_digest(expected, given))
+    return expected is None or (
+        given is not None
+        and hmac.compare_digest(expected.encode("utf-8"), given.encode("utf-8"))
+    )
 
 
 async def require_api_key(request: Request) -> None:
