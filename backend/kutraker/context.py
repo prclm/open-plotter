@@ -23,8 +23,8 @@ class Context:
     db: Database
     upload_dir: Path
     max_upload_bytes: int
-    file_lock: asyncio.Lock = dataclass_field(default_factory=asyncio.Lock)
     queue: JobQueue
+    file_lock: asyncio.Lock = dataclass_field(default_factory=asyncio.Lock)
 
     def status(self) -> dict:
         return {**self.tracker.state.snapshot(), "driver": self.driver.name,
