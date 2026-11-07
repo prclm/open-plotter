@@ -13,5 +13,7 @@
 | [api/serial-console.md](api/serial-console.md) | Serial, console, status endpoints |
 | [svg-workflow.md](svg-workflow.md) | SVG to HPGL pipeline and limitations |
 | [api/files.md](api/files.md) | Files, conversion and materials endpoints |
+| [job-lifecycle.md](job-lifecycle.md) | Job states, execution, persistence, events |
+| [api/jobs.md](api/jobs.md) | Jobs endpoints |
 
 More documents (drivers, API, integrations, frontend, deployment) arrive with the respective feature PRs and are linked here.

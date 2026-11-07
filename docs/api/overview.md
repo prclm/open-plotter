@@ -10,6 +10,7 @@
 |---|---|
 | Serial, console, status, WebSocket | [serial-console.md](serial-console.md) |
 | Files, conversion, materials | [files.md](files.md) |
+| Jobs | [jobs.md](jobs.md) |
 
 More areas are added by later PRs (files, jobs, webhooks).
 

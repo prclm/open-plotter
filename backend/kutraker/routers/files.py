@@ -40,7 +40,7 @@ class MaterialIn(BaseModel):
     overcut_mm: float = Field(0.0, ge=0, le=10)
 
 
-async def _prepare(request: Request, fid: int, p: ConvertParams):
+async def prepare_conversion(request: Request, fid: int, p: ConvertParams):
     ctx = request.app.state.ctx
     f = await ctx.db.get_file(fid)
     if not f:
@@ -107,14 +107,14 @@ async def delete_file(fid: int, request: Request) -> None:
 
 @router.post("/files/{fid}/preview")
 async def preview(fid: int, p: ConvertParams, request: Request) -> dict:
-    _, paths = await _prepare(request, fid, p)
+    _, paths = await prepare_conversion(request, fid, p)
     x0, y0, x1, y1 = await asyncio.to_thread(bounds, paths)
     return {"width_mm": x1, "height_mm": y1, "paths": paths}
 
 
 @router.post("/files/{fid}/convert")
 async def convert(fid: int, p: ConvertParams, request: Request) -> dict:
-    ctx, paths = await _prepare(request, fid, p)
+    ctx, paths = await prepare_conversion(request, fid, p)
     lines = await asyncio.to_thread(ctx.driver.generate, paths, speed=p.speed, force=p.force)
     x0, y0, x1, y1 = await asyncio.to_thread(bounds, paths)
     return {"driver": ctx.driver.name, "width_mm": x1, "height_mm": y1, "lines": lines, "count": len(lines)}
