@@ -57,6 +57,12 @@ async def history(request: Request, limit: int = 50) -> list[dict]:
     return await request.app.state.ctx.db.history(max(1, min(limit, 500)))
 
 
+@router.delete("/history/{job_id}", status_code=204)
+async def delete_history_job(job_id: int, request: Request) -> None:
+    if not await request.app.state.ctx.db.delete_history_job(job_id):
+        raise HTTPException(404, "job not in history")
+
+
 @router.post("/pause")
 async def pause(request: Request) -> dict:
     q = request.app.state.ctx.queue

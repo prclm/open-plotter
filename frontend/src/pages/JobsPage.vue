@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { api } from "../api/client";
+import type { Job } from "../api/types";
 import JobTable from "../components/JobTable.vue";
 import { usePlotterStore } from "../stores/plotter";
+import { useRouter } from "vue-router";
 
 const store = usePlotterStore();
+const router = useRouter();
 const act = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { store.error = (e as Error).message; } };
+function openJob(job: Job) {
+  store.sourceJob = job;
+  void router.push({ name: "Files" });
+}
 </script>
 
 <template>
@@ -21,6 +28,10 @@ const act = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e
       <JobTable :jobs="[...(store.queue.active ? [store.queue.active] : []), ...store.queue.queued]" removable
                 @remove="(id) => act(() => api.removeJob(id))" />
     </section>
-    <section class="card"><h2 class="mb-2 font-semibold">History</h2><JobTable :jobs="store.history" /></section>
+    <section class="card"><h2 class="mb-2 font-semibold">History</h2>
+      <JobTable :jobs="store.history" history-actions
+                @replot="openJob" @edit="openJob"
+                @delete="(id) => act(async () => { await api.deleteHistoryJob(id); await store.refreshQueue(); })" />
+    </section>
   </div>
 </template>

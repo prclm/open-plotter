@@ -100,9 +100,19 @@ class Database:
 
     async def history(self, limit: int = 50) -> list[dict]:
         rows, _ = await self.run(
-            "SELECT id,name,file_id,state,progress,total,error,created_at,started_at,finished_at "
+            "SELECT id,name,file_id,params,state,progress,total,error,created_at,started_at,finished_at "
             "FROM jobs ORDER BY id DESC LIMIT ?", (limit,))
-        return rows
+        return [{**row, "params": json.loads(row["params"])} for row in rows]
+
+    async def delete_history_job(self, job_id: int) -> bool:
+        def delete() -> bool:
+            with self._lock:
+                cur = self._conn.execute(
+                    "DELETE FROM jobs WHERE id=? AND state IN ('done','cancelled','failed')",
+                    (job_id,))
+                self._conn.commit()
+                return cur.rowcount > 0
+        return await asyncio.to_thread(delete)
 
     async def last_finished(self) -> Job | None:
         rows, _ = await self.run(

@@ -46,6 +46,7 @@ export const api = {
   queue: () => request<QueueState>("GET", "/jobs"),
   history: () => request<Job[]>("GET", "/jobs/history"),
   createJob: (file_id: number, params: Partial<ConvertParams>) => request<Job>("POST", "/jobs", { file_id, params }),
+  deleteHistoryJob: (id: number) => request<void>("DELETE", `/jobs/history/${id}`),
   pause: () => request<Job>("POST", "/jobs/pause"),
   resume: () => request<Job>("POST", "/jobs/resume"),
   cancel: () => request<unknown>("POST", "/jobs/cancel"),
