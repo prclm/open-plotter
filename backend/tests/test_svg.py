@@ -21,6 +21,16 @@ def test_import_normalises_to_origin_in_mm():
     assert bounds(r.paths)[:2] == (0, 0)
 
 
+def test_import_respects_viewbox_and_physical_dimensions():
+    svg = b'''<svg xmlns="http://www.w3.org/2000/svg"
+        width="100mm" height="100mm" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="50" fill="none" stroke="black" stroke-width="0.1"/>
+    </svg>'''
+    r = import_svg(svg)
+    assert r.width_mm == pytest.approx(100, abs=0.01)
+    assert r.height_mm == pytest.approx(100, abs=0.01)
+
+
 def test_empty_svg_rejected():
     with pytest.raises(ValueError):
         import_svg(b'<svg xmlns="http://www.w3.org/2000/svg"/>')
