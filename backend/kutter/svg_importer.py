@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import math
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
@@ -31,7 +32,55 @@ class ImportResult:
     height_mm: float
 
 
-def _flatten(paths, tolerance_mm: float) -> list[Polyline]:
+def _svg_length_mm(value: str | None) -> float | None:
+    if value is None:
+        return None
+    match = re.fullmatch(
+        r"\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([a-zA-Z]*)\s*",
+        value,
+    )
+    if not match:
+        return None
+    length = float(match.group(1))
+    unit = match.group(2).lower()
+    mm_per_unit = {
+        "": 25.4 / 96,
+        "px": 25.4 / 96,
+        "mm": 1.0,
+        "cm": 10.0,
+        "in": 25.4,
+        "pt": 25.4 / 72,
+        "pc": 25.4 / 6,
+    }.get(unit)
+    if mm_per_unit is None or not math.isfinite(length) or length <= 0:
+        return None
+    length_mm = length * mm_per_unit
+    return length_mm if math.isfinite(length_mm) and length_mm > 0 else None
+
+
+def _svg_units_per_mm(root: ET.Element) -> float:
+    view_box = root.get("viewBox")
+    if not view_box:
+        return PX_PER_MM
+    try:
+        _, _, view_width, view_height = map(float, re.split(r"[\s,]+", view_box.strip()))
+    except ValueError:
+        return PX_PER_MM
+    if not math.isfinite(view_width) or not math.isfinite(view_height) or view_width <= 0 or view_height <= 0:
+        return PX_PER_MM
+
+    scales = []
+    width_mm = _svg_length_mm(root.get("width"))
+    height_mm = _svg_length_mm(root.get("height"))
+    if width_mm is not None:
+        scales.append(view_width / width_mm)
+    if height_mm is not None:
+        scales.append(view_height / height_mm)
+    units_per_mm = max(scales, default=PX_PER_MM)
+    return units_per_mm if math.isfinite(units_per_mm) and units_per_mm > 0 else PX_PER_MM
+
+
+def _flatten(paths, tolerance_mm: float, units_per_mm: float = PX_PER_MM) -> list[Polyline]:
     if not math.isfinite(tolerance_mm) or tolerance_mm <= 0:
         raise ValueError("tolerance must be finite and greater than zero")
     polys: list[Polyline] = []
@@ -40,7 +89,7 @@ def _flatten(paths, tolerance_mm: float) -> list[Polyline]:
         for sub in path.continuous_subpaths():
             pts: Polyline = []
             for seg in sub:
-                length_mm = seg.length() / PX_PER_MM
+                length_mm = seg.length() / units_per_mm
                 if not math.isfinite(length_mm) or length_mm < 0:
                     raise ValueError("SVG contains non-finite geometry")
                 samples = length_mm / tolerance_mm
@@ -53,13 +102,13 @@ def _flatten(paths, tolerance_mm: float) -> list[Polyline]:
                 point_count += required
                 if not pts:
                     p = seg.point(0)
-                    point = (p.real / PX_PER_MM, p.imag / PX_PER_MM)
+                    point = (p.real / units_per_mm, p.imag / units_per_mm)
                     if not all(map(math.isfinite, point)):
                         raise ValueError("SVG contains non-finite geometry")
                     pts.append(point)
                 for i in range(1, n + 1):
                     p = seg.point(i / n)
-                    point = (p.real / PX_PER_MM, p.imag / PX_PER_MM)
+                    point = (p.real / units_per_mm, p.imag / units_per_mm)
                     if not all(map(math.isfinite, point)):
                         raise ValueError("SVG contains non-finite geometry")
                     pts.append(point)
@@ -79,7 +128,7 @@ def import_svg(data: bytes, tolerance_mm: float = 0.2) -> ImportResult:
     if any("transform" in element.attrib for element in root.iter()):
         raise ValueError("SVG transforms are not supported")
     paths, _, _ = svg2paths2(io.StringIO(data.decode("utf-8")))
-    polys = _flatten(paths, tolerance_mm)
+    polys = _flatten(paths, tolerance_mm, _svg_units_per_mm(root))
     if not polys:
         raise ValueError("SVG contains no drawable paths")
     x0, y0, x1, y1 = bounds(polys)

@@ -9,7 +9,7 @@ SVG upload ─▶ import_svg ─▶ apply_transform ─▶ apply_overcut ─▶ 
 
 ## Steps
 
-1. **Import** (`kutter/svg_importer.py`): `svgpathtools` parses all paths; curves are flattened to polylines using `tolerance_mm` (default 0.2 mm). SVG user units are treated as CSS pixels (96 dpi) and converted to millimetres. Geometry is moved so its bounding box starts at (0, 0).
+1. **Import** (`kutter/svg_importer.py`): `svgpathtools` parses all paths; curves are flattened to polylines using `tolerance_mm` (default 0.2 mm). SVG user units are converted to millimetres at 96 dpi, scaled to the physical root dimensions when a `viewBox` and absolute dimensions are provided. Geometry is moved so its bounding box starts at (0, 0).
 2. **Transform**: scale → mirror → rotate (about the design centre) → flip Y (SVG is y-down, plotter y-up) → normalise to the origin → add offsets.
 3. **Material width**: if the design plus X offset exceeds the material width (from a material profile or explicit `material_width_mm`), conversion fails with `422`.
 4. **Overcut**: closed contours are extended by `overcut_mm` past their start point so blade swivel leaves no uncut corner. Full tangential blade-offset compensation is not implemented yet.
@@ -18,5 +18,5 @@ SVG upload ─▶ import_svg ─▶ apply_transform ─▶ apply_overcut ─▶ 
 ## Limitations
 
 - Only path-like geometry supported by `svgpathtools` (paths, lines, polylines, polygons, rects, circles, ellipses). Text must be converted to outlines.
-- `viewBox` scaling is not interpreted; user units are assumed to be CSS pixels.
+- Without a `viewBox` and absolute root dimensions, user units are assumed to be CSS pixels.
 - Uploads are limited by `KUTTER_MAX_UPLOAD_BYTES` (default 10 MiB) and stored by SHA-256 under `KUTTER_UPLOAD_DIR`.
