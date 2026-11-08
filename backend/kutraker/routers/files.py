@@ -29,6 +29,11 @@ class ConvertParams(BaseModel):
     tolerance_mm: float = Field(0.2, ge=0.01, le=5)
 
 
+class SvgCodeIn(BaseModel):
+    name: str = Field("pasted.svg", min_length=1, max_length=255)
+    svg: str = Field(min_length=1)
+
+
 class MaterialIn(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -63,10 +68,7 @@ async def prepare_conversion(request: Request, fid: int, p: ConvertParams):
     return ctx, paths
 
 
-@router.post("/files", status_code=201)
-async def upload(request: Request, file: UploadFile = File(...)) -> dict:
-    ctx = request.app.state.ctx
-    data = await file.read(ctx.max_upload_bytes + 1)
+async def store_svg(ctx, data: bytes, name: str) -> dict:
     if len(data) > ctx.max_upload_bytes:
         raise HTTPException(413, "file too large")
     try:
@@ -74,12 +76,24 @@ async def upload(request: Request, file: UploadFile = File(...)) -> dict:
     except Exception as e:
         raise HTTPException(422, f"invalid SVG: {e}") from e
     sha = hashlib.sha256(data).hexdigest()
-    name = Path(file.filename or "upload.svg").name
+    name = Path(name.strip()).name or "pasted.svg"
     async with ctx.file_lock:
         await asyncio.to_thread(ctx.upload_dir.mkdir, parents=True, exist_ok=True)
         path = ctx.upload_dir / f"{sha}.svg"
         await asyncio.to_thread(path.write_bytes, data)
         return await ctx.db.add_file(name, str(path), sha, res.width_mm, res.height_mm)
+
+
+@router.post("/files", status_code=201)
+async def upload(request: Request, file: UploadFile = File(...)) -> dict:
+    ctx = request.app.state.ctx
+    data = await file.read(ctx.max_upload_bytes + 1)
+    return await store_svg(ctx, data, file.filename or "upload.svg")
+
+
+@router.post("/files/code", status_code=201)
+async def create_from_code(payload: SvgCodeIn, request: Request) -> dict:
+    return await store_svg(request.app.state.ctx, payload.svg.encode("utf-8"), payload.name)
 
 
 @router.get("/files")

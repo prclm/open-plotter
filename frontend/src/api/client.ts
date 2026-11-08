@@ -35,6 +35,7 @@ export const api = {
 
   files: () => request<FileRecord[]>("GET", "/files"),
   upload: (file: File) => { const f = new FormData(); f.append("file", file); return request<FileRecord>("POST", "/files", f); },
+  createFileFromCode: (name: string, svg: string) => request<FileRecord>("POST", "/files/code", { name, svg }),
   deleteFile: (id: number) => request<void>("DELETE", `/files/${id}`),
   preview: (id: number, p: Partial<ConvertParams>) => request<Preview>("POST", `/files/${id}/preview`, p),
 
