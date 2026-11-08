@@ -50,6 +50,8 @@ export const api = {
   resume: () => request<Job>("POST", "/jobs/resume"),
   cancel: () => request<unknown>("POST", "/jobs/cancel"),
   replot: () => request<Job>("POST", "/jobs/replot"),
+  returnToStart: () => request<void>("POST", "/jobs/return-start"),
+  createRawJob: (name: string, lines: string[]) => request<Job>("POST", "/jobs", { name, lines }),
   removeJob: (id: number) => request<void>("DELETE", `/jobs/${id}`),
 
   webhooks: () => request<Webhook[]>("GET", "/webhooks"),

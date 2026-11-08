@@ -2,6 +2,7 @@
 import { api } from "../api/client";
 import CommandInput from "../components/CommandInput.vue";
 import ConnectionPanel from "../components/ConnectionPanel.vue";
+import ManualControls from "../components/ManualControls.vue";
 import TerminalView from "../components/TerminalView.vue";
 import { usePlotterStore } from "../stores/plotter";
 
@@ -13,6 +14,7 @@ const send = (c: string) => api.send(c).catch((e) => (store.error = e.message));
 <template>
   <div class="space-y-4">
     <ConnectionPanel />
+    <ManualControls />
     <section class="card space-y-3">
       <h2 class="font-semibold">HPGL terminal</h2>
       <TerminalView />
