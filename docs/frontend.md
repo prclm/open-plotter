@@ -30,7 +30,7 @@ src/
   pages/
     DashboardPage.vue        # widgets + pause/resume/cancel
     JobsPage.vue             # queue, history, replot
-    FilesPage.vue            # upload, preview, transform, plot
+    FilesPage.vue            # upload or paste SVG, preview, transform, plot
     ManualControlPage.vue    # connection, terminal, command presets
     SettingsPage.vue         # API key, materials, webhooks
   components/
@@ -45,7 +45,7 @@ src/
 |---|---|
 | Dashboard | Plotter connected/disconnected, current speed, current pressure, active job (with progress), last job, queue length |
 | Jobs | Active/queued jobs (remove queued), history, replot last, pause/resume/cancel |
-| Files | SVG upload, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
+| Files | SVG upload or pasted code, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
 | Manual Control | Port selection, connect/disconnect, HPGL terminal (TX blue, RX green), raw command input with history (up/down), presets |
 | Settings | API key, material profiles, webhooks |
 

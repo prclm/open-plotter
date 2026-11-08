@@ -110,6 +110,21 @@ def test_upload_convert_flow(client):
     assert client.get(f"/api/v1/files/{f['id']}").status_code == 404
 
 
+def test_paste_svg_code_flow(client):
+    r = client.post("/api/v1/files/code", json={"name": "pasted.svg", "svg": SVG.decode()})
+    assert r.status_code == 201
+    f = r.json()
+    assert f["name"] == "pasted.svg"
+    assert Path(f["path"]).read_bytes() == SVG
+    assert client.post(f"/api/v1/files/{f['id']}/preview", json={}).status_code == 200
+
+
+def test_invalid_or_oversized_pasted_svg(client):
+    assert client.post("/api/v1/files/code", json={"svg": "not svg"}).status_code == 422
+    client.app.state.ctx.max_upload_bytes = len(SVG) - 1
+    assert client.post("/api/v1/files/code", json={"svg": SVG.decode()}).status_code == 413
+
+
 @pytest.mark.parametrize(
     ("endpoint", "payload"),
     [

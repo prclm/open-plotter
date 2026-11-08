@@ -13,6 +13,8 @@ const selected = ref<FileRecord | null>(null);
 const preview = ref<Preview | null>(null);
 const msg = ref("");
 const err = ref("");
+const pastedName = ref("pasted.svg");
+const svgCode = ref("");
 let previewRequest = 0;
 const params = reactive<ConvertParams>({
   scale: 1, rotate_deg: 0, mirror_x: false, mirror_y: false, offset_x_mm: 0, offset_y_mm: 0,
@@ -28,6 +30,15 @@ async function upload(e: Event) {
   if (!f) return;
   err.value = "";
   try { selected.value = await api.upload(f); await load(); } catch (x) { err.value = (x as Error).message; }
+}
+
+async function savePastedSvg() {
+  err.value = msg.value = "";
+  try {
+    selected.value = await api.createFileFromCode(pastedName.value.trim() || "pasted.svg", svgCode.value);
+    svgCode.value = "";
+    await load();
+  } catch (x) { err.value = (x as Error).message; }
 }
 
 async function refreshPreview() {
@@ -69,6 +80,13 @@ onMounted(() => load().catch((x) => { err.value = (x as Error).message; }));
     <section class="card space-y-3">
       <h2 class="font-semibold">Files</h2>
       <input type="file" accept=".svg,image/svg+xml" class="text-sm" @change="upload" />
+      <div class="space-y-2 border-t border-slate-700 pt-3">
+        <h3 class="text-sm font-medium">Paste SVG code</h3>
+        <input v-model="pastedName" class="input w-full" aria-label="Pasted SVG file name" placeholder="pasted.svg" />
+        <textarea v-model="svgCode" class="input min-h-32 w-full font-mono text-xs"
+                  aria-label="SVG code" placeholder="&lt;svg ...&gt;"></textarea>
+        <button class="btn" :disabled="!svgCode.trim()" @click="savePastedSvg">Save SVG</button>
+      </div>
       <ul class="space-y-1 text-sm">
         <li v-for="f in files" :key="f.id" class="flex items-center justify-between rounded px-2 py-1"
             :class="selected?.id === f.id ? 'bg-slate-700' : 'hover:bg-slate-700/50'">
@@ -76,7 +94,7 @@ onMounted(() => load().catch((x) => { err.value = (x as Error).message; }));
             <span class="text-xs text-slate-400">{{ f.width_mm.toFixed(0) }}x{{ f.height_mm.toFixed(0) }} mm</span></button>
           <button class="text-rose-400" aria-label="Delete file" @click="remove(f)">x</button>
         </li>
-        <li v-if="!files.length" class="text-slate-500">No files uploaded.</li>
+        <li v-if="!files.length" class="text-slate-500">No files yet.</li>
       </ul>
     </section>
     <section class="card space-y-3 lg:col-span-2">

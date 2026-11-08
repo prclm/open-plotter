@@ -3,6 +3,7 @@
 | Method | Path | Description |
 |---|---|---|
 | POST | `/api/v1/files` | Upload SVG (multipart field `file`); returns file record (deduplicated by SHA-256) |
+| POST | `/api/v1/files/code` | Store pasted SVG source (`{"name": "pasted.svg", "svg": "<svg>..."}`); returns file record (deduplicated by SHA-256) |
 | GET | `/api/v1/files` | List files |
 | GET | `/api/v1/files/{id}` | File metadata (`width_mm`, `height_mm`) |
 | DELETE | `/api/v1/files/{id}` | Delete file and its stored upload |
@@ -32,7 +33,7 @@
 
 `convert`: `{"driver": "hpgl", "width_mm": ..., "height_mm": ..., "lines": ["VS30;", ...], "count": 12}`
 
-Errors: `404` unknown file/material, `413` upload too large, `422` invalid SVG or design wider than the material.
+Errors: `404` unknown file/material, `413` uploaded or pasted SVG too large, `422` invalid SVG or design wider than the material.
 
 ## Material profile
 
