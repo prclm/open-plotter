@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -107,6 +108,17 @@ class JobQueue:
             raise LookupError("no previous job")
         last = self.last
         return await self.submit(last.name + " (replot)", last.lines, last.file_id, last.params)
+
+    async def return_to_start(self) -> None:
+        job = self.active or self.last
+        if not job:
+            raise LookupError("no previous job")
+        if job is self.active and job.state != JobState.PAUSED:
+            raise RuntimeError("pause the active job before returning to start")
+        match = re.search(r"\bPU\s*(-?\d+)\s*,\s*(-?\d+)\s*;", "\n".join(job.lines), re.IGNORECASE)
+        if not match:
+            raise LookupError("job has no start position")
+        await self.serial.write_line(f"PU;PA{match.group(1)},{match.group(2)};", self.driver.terminator())
 
     async def remove(self, job_id: int) -> bool:
         for j in self._queue:

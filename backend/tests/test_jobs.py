@@ -200,6 +200,23 @@ def test_queue_order_and_replot():
     asyncio.run(go())
 
 
+def test_return_to_start_uses_first_pen_up_position():
+    async def go():
+        ser = FakeSerial()
+        q = JobQueue(ser, create_driver("hpgl"), EventBus())
+        job = await q.submit("position", ["VS30;", "PU-40,80;", "PD;"])
+        q.last = job
+        await q.return_to_start()
+        assert ser.sent == ["PU;PA-40,80;"]
+
+        q.active = job
+        job.state = JobState.RUNNING
+        with pytest.raises(RuntimeError, match="pause the active job"):
+            await q.return_to_start()
+
+    asyncio.run(go())
+
+
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0,0 L100,0 L100,100 Z"/></svg>'
 
 
@@ -234,6 +251,18 @@ def test_api_job_lifecycle(client):
     assert client.post("/api/v1/jobs/replot").status_code == 201
     assert len(_wait_done(client, 2)) == 2
     assert client.post("/api/v1/jobs/pause").status_code == 409
+
+
+def test_api_return_to_start(client):
+    client.post("/api/v1/serial/connect", json={"port": "/dev/ttyUSB0"})
+    assert client.post("/api/v1/jobs/return-start").status_code == 404
+    job = client.post("/api/v1/jobs", json={"lines": ["PU40,80;", "PD;"]})
+    assert job.status_code == 201
+    _wait_done(client)
+    response = client.post("/api/v1/jobs/return-start")
+    assert response.status_code == 204
+    sent = [w.decode().strip() for w in FakeTransport.instances[0].written]
+    assert sent[-1] == "PU;PA40,80;"
 
 
 def test_job_requires_exactly_one_source(client):

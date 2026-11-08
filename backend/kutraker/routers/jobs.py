@@ -94,6 +94,18 @@ async def replot(request: Request) -> dict:
         raise HTTPException(404, str(e)) from e
 
 
+@router.post("/return-start", status_code=204)
+async def return_to_start(request: Request) -> None:
+    ctx = request.app.state.ctx
+    _require_connected(ctx)
+    try:
+        await ctx.queue.return_to_start()
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+
+
 @router.delete("/{job_id}", status_code=204)
 async def remove(job_id: int, request: Request) -> None:
     if not await request.app.state.ctx.queue.remove(job_id):
