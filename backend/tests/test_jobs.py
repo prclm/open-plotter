@@ -253,6 +253,35 @@ def test_api_job_lifecycle(client):
     assert client.post("/api/v1/jobs/pause").status_code == 409
 
 
+def test_history_exposes_settings_and_deletes_finished_jobs(client):
+    client.post("/api/v1/serial/connect", json={"port": "/dev/ttyUSB0"})
+    f = client.post("/api/v1/files", files={"file": ("t.svg", SVG, "image/svg+xml")}).json()
+    response = client.post("/api/v1/jobs", json={
+        "file_id": f["id"], "params": {"scale": 2, "speed": 20, "force": 150},
+    })
+    assert response.status_code == 201
+    history = _wait_done(client)
+    assert history[0]["params"]["scale"] == 2
+    assert history[0]["params"]["speed"] == 20
+    assert history[0]["params"]["force"] == 150
+
+    assert client.delete(f"/api/v1/jobs/history/{history[0]['id']}").status_code == 204
+    assert client.get("/api/v1/jobs/history").json() == []
+    assert client.delete(f"/api/v1/jobs/history/{history[0]['id']}").status_code == 404
+
+
+def test_history_delete_only_removes_finished_jobs():
+    async def go():
+        db = Database(":memory:")
+        await db.save(Job(1, "queued", ["PU;"]))
+        assert not await db.delete_history_job(1)
+        await db.save(Job(2, "finished", ["PU;"], state=JobState.DONE))
+        assert await db.delete_history_job(2)
+        assert [job["id"] for job in await db.history()] == [1]
+
+    asyncio.run(go())
+
+
 def test_api_return_to_start(client):
     client.post("/api/v1/serial/connect", json={"port": "/dev/ttyUSB0"})
     assert client.post("/api/v1/jobs/return-start").status_code == 404

@@ -46,6 +46,7 @@ class Job:
             "id": self.id, "name": self.name, "state": self.state.value,
             "progress": self.progress, "total": self.total, "error": self.error,
             "file_id": self.file_id, "started_at": self.started_at, "finished_at": self.finished_at,
+            "params": self.params,
         }
 
 

@@ -12,6 +12,7 @@ export const usePlotterStore = defineStore("plotter", () => {
   const status = ref<PlotterStatus | null>(null);
   const queue = ref<QueueState>({ active: null, queued: [], last: null });
   const history = ref<Job[]>([]);
+  const sourceJob = ref<Job | null>(null);
   const terminal = ref<TerminalLine[]>([]);
   const error = ref<string | null>(null);
   const wsConnected = ref(false);
@@ -62,5 +63,5 @@ export const usePlotterStore = defineStore("plotter", () => {
     void refreshQueue();
   }
 
-  return { status, queue, history, terminal, error, wsConnected, start, refreshQueue };
+  return { status, queue, history, sourceJob, terminal, error, wsConnected, start, refreshQueue };
 });

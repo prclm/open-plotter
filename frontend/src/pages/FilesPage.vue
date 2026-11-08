@@ -25,6 +25,23 @@ const materialWidth = () => materials.value.find((m) => m.id === params.material
 
 async function load() { [files.value, materials.value] = await Promise.all([api.files(), api.materials()]); }
 
+function loadJobSource() {
+  const job = store.sourceJob;
+  if (!job) return;
+  store.sourceJob = null;
+  const file = files.value.find((f) => f.id === job.file_id);
+  if (!file) {
+    err.value = "The source file for this job is no longer available.";
+    return;
+  }
+  selected.value = file;
+  msg.value = `Settings loaded from job #${job.id}. Review them before plotting.`;
+  Object.assign(params, {
+    scale: 1, rotate_deg: 0, mirror_x: false, mirror_y: false, offset_x_mm: 0, offset_y_mm: 0,
+    speed: 30, force: 100, material_id: null, overcut_mm: 0,
+  }, job.params);
+}
+
 async function upload(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
   if (!f) return;
@@ -72,7 +89,7 @@ async function remove(f: FileRecord) {
 }
 
 watch([selected, () => ({ ...params })], refreshPreview, { deep: true });
-onMounted(() => load().catch((x) => { err.value = (x as Error).message; }));
+onMounted(() => load().then(loadJobSource).catch((x) => { err.value = (x as Error).message; }));
 </script>
 
 <template>

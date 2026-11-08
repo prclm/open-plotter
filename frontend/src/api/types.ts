@@ -19,6 +19,7 @@ export type JobState = "queued" | "running" | "paused" | "done" | "cancelled" | 
 export interface Job {
   id: number;
   name: string;
+  params: Partial<ConvertParams>;
   state: JobState;
   progress: number;
   total: number;
@@ -41,6 +42,7 @@ export interface ConvertParams {
   scale: number; rotate_deg: number; mirror_x: boolean; mirror_y: boolean;
   offset_x_mm: number; offset_y_mm: number; speed: number; force: number;
   material_id: number | null; overcut_mm: number;
+  material_width_mm?: number | null; tolerance_mm?: number;
 }
 
 export interface Preview { width_mm: number; height_mm: number; paths: [number, number][][] }
