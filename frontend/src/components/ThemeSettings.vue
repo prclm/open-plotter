@@ -53,11 +53,11 @@ function preview() {
 
 function apply() {
   if (!candidate.value) return;
-  generated.value = null;
   if (!saveTheme(candidate.value)) {
     error.value = "Could not save the theme in this browser. Check your storage settings.";
     return;
   }
+  generated.value = null;
   applied.value = candidate.value;
   applyTheme(applied.value);
   previewing.value = false;

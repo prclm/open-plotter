@@ -52,6 +52,24 @@ test("generated themes are previewed without saving and require explicit accepta
   assert.deepEqual(theme.loadTheme().overrides, { "--app-bg": "#456" });
   assert.equal(state.overrides["--app-bg"], "#456");
   state.previewGenerated({ "--app-bg": "#789" });
+  globalThis.localStorage.setItem = () => { throw new Error("storage unavailable"); };
+  state.apply();
+  assert.equal(state.generated.overrides["--app-bg"], "#789");
+  assert.equal(properties.get("--app-bg"), "#789");
+  assert.deepEqual(theme.loadTheme().overrides, { "--app-bg": "#456" });
+  assert.match(state.error, /Could not save/);
+  state.cancelGenerated();
+  assert.equal(state.generated, null);
+  assert.equal(properties.get("--app-bg"), "#456");
+
+  state.previewGenerated({ "--app-bg": "#789" });
+  state.apply();
+  globalThis.localStorage.setItem = (key, value) => data.set(key, value);
+  state.apply();
+  assert.equal(state.generated, null);
+  assert.equal(properties.get("--app-bg"), "#456");
+  assert.deepEqual(theme.loadTheme().overrides, { "--app-bg": "#456" });
+  state.previewGenerated({ "--app-bg": "#789" });
   app.unmount();
   assert.equal(properties.get("--app-bg"), "#456");
   assert.deepEqual(theme.loadTheme().overrides, { "--app-bg": "#456" });
