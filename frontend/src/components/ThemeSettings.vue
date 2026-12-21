@@ -81,7 +81,7 @@ onUnmounted(() => { if (previewing.value) applyTheme(applied.value); });
         <span class="block text-sm">Server theme</span>
         <select v-model="selected" class="input">
           <option value="">Default</option>
-          <option v-if="selected && !themes.some((theme) => theme.id === selected)" :value="selected">
+          <option v-if="applied.themeId && !themes.some((theme) => theme.id === applied.themeId)" :value="applied.themeId">
             Saved theme (unavailable on server)
           </option>
           <option v-for="theme in themes" :key="theme.id" :value="theme.id">{{ theme.name }}</option>
