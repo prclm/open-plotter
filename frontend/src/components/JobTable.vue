@@ -18,7 +18,8 @@ const fmt = (t: number | null) => (t ? new Date(t * 1000).toLocaleString() : "-"
 </script>
 
 <template>
-  <table class="w-full text-left text-sm">
+  <div class="overflow-x-auto">
+  <table class="w-full min-w-[42rem] text-left text-sm">
     <thead class="text-xs uppercase text-slate-400">
       <tr><th class="py-1">#</th><th>Name</th><th>State</th><th class="w-40">Progress</th><th>Started</th><th class="text-right">Actions</th></tr>
     </thead>
@@ -42,4 +43,5 @@ const fmt = (t: number | null) => (t ? new Date(t * 1000).toLocaleString() : "-"
       <tr v-if="!jobs.length"><td colspan="6" class="py-3 text-slate-500">No jobs.</td></tr>
     </tbody>
   </table>
+  </div>
 </template>

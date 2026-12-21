@@ -26,7 +26,7 @@ function recall(delta: number) {
 <template>
   <form class="space-y-1" @submit.prevent="send">
     <div class="flex gap-2">
-      <input v-model="text" class="input flex-1 font-mono" placeholder="HPGL, e.g. PU1000,1000;" aria-label="HPGL command"
+      <input v-model="text" class="input min-w-0 flex-1 font-mono" placeholder="HPGL, e.g. PU1000,1000;" aria-label="HPGL command"
              :disabled="!store.status?.connected" @keydown.up.prevent="recall(-1)" @keydown.down.prevent="recall(1)" />
       <button class="btn" :disabled="!store.status?.connected">Send</button>
     </div>

@@ -35,7 +35,7 @@ onMounted(load);
       <StatusBadge :ok="!!store.status?.connected" />
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <select v-model="selected" class="input" :disabled="store.status?.connected" aria-label="Serial port">
+      <select v-model="selected" class="input max-w-full" :disabled="store.status?.connected" aria-label="Serial port">
         <option v-for="p in ports" :key="p.device" :value="p.device">{{ p.device }} - {{ p.description }}</option>
       </select>
       <input v-model.number="baud" type="number" class="input w-24" :disabled="store.status?.connected" aria-label="Baud rate" />

@@ -5,3 +5,9 @@ import router from "./router";
 import "./style.css";
 
 createApp(App).use(createPinia()).use(router).mount("#app");
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register("/service-worker.js").catch((error: unknown) => {
+    console.error("Service worker registration failed:", error);
+  });
+}
