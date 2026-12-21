@@ -15,10 +15,16 @@ const error = ref("");
 const message = ref("");
 const previewing = ref(false);
 
+const unavailableSelection = computed(() => Boolean(
+  selected.value &&
+  selected.value !== applied.value.themeId &&
+  !themes.value.some((theme) => theme.id === selected.value)
+));
+
 const candidate = computed<ThemeSelection | null>(() => {
   const entries = Object.entries(overrides).filter(([, value]) => value !== "");
   const values = validVariables(Object.fromEntries(entries));
-  if (!values) return null;
+  if (!values || unavailableSelection.value) return null;
   const found = themes.value.find((theme) => theme.id === selected.value);
   const themeVariables = found?.variables ??
     (selected.value === applied.value.themeId ? applied.value.themeVariables : {});
@@ -96,7 +102,9 @@ onUnmounted(() => { if (previewing.value) applyTheme(applied.value); });
       </label>
     </div>
     <p class="text-xs text-slate-400">Leave blank to use the theme value. Colors must be hex, for example #123 or #112233.</p>
-    <p v-if="!candidate" class="text-sm text-rose-400" role="alert">Enter valid hex colors before previewing or applying.</p>
+    <p v-if="!candidate" class="text-sm text-rose-400" role="alert">
+      {{ unavailableSelection ? "Selected server theme is unavailable. Choose another theme before previewing or applying." : "Enter valid hex colors before previewing or applying." }}
+    </p>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn btn-ghost" :disabled="!candidate" @click="preview">Preview</button>
       <button type="button" class="btn" :disabled="!candidate" @click="apply">Apply</button>
