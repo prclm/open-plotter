@@ -26,7 +26,7 @@ onMounted(load);
     <section class="card space-y-2">
       <h2 class="font-semibold">API key</h2>
       <div class="flex gap-2">
-        <input v-model="apiKey" type="password" class="input flex-1" placeholder="X-API-Key (if enabled on the server)" />
+        <input v-model="apiKey" type="password" class="input min-w-0 flex-1" placeholder="X-API-Key (if enabled on the server)" />
         <button class="btn" @click="setApiKey(apiKey); store.start(); load()">Save</button>
       </div>
       <p class="text-xs text-slate-400">Stored in this browser only. Reload the page after changing it.</p>
@@ -58,7 +58,7 @@ onMounted(load);
         </li>
       </ul>
       <form class="flex flex-wrap gap-2 text-sm" @submit.prevent="guard(() => api.addWebhook(hook.url, hook.events, hook.secret))">
-        <input v-model="hook.url" type="url" required placeholder="https://..." class="input flex-1" />
+        <input v-model="hook.url" type="url" required placeholder="https://..." class="input min-w-0 flex-1" />
         <input v-model="hook.events" aria-label="Comma-separated webhook event topics" class="input w-56" />
         <input v-model="hook.secret" type="password" placeholder="secret (optional)" class="input w-40" />
         <button class="btn">Add</button>

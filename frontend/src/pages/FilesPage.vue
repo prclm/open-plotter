@@ -96,7 +96,7 @@ onMounted(() => load().then(loadJobSource).catch((x) => { err.value = (x as Erro
   <div class="grid gap-4 lg:grid-cols-3">
     <section class="card space-y-3">
       <h2 class="font-semibold">Files</h2>
-      <input type="file" accept=".svg,image/svg+xml" class="text-sm" @change="upload" />
+      <input type="file" accept=".svg,image/svg+xml" class="max-w-full text-sm" @change="upload" />
       <div class="space-y-2 border-t border-slate-700 pt-3">
         <h3 class="text-sm font-medium">Paste SVG code</h3>
         <input v-model="pastedName" class="input w-full" aria-label="Pasted SVG file name" placeholder="pasted.svg" />

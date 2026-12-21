@@ -55,6 +55,18 @@ src/
 2. `state.changed` replaces the status; `terminal.*` append to the (500-line) terminal buffer; `job.*` refetch the queue (`job.progress` only updates the active job in place).
 3. Pages call `api.*` methods; the resulting changes arrive via WebSocket.
 
+## Installing and using on mobile
+
+Serve Kutsail through HTTPS on a reachable host. On iPhone, open it in Safari,
+tap Share, then Add to Home Screen. On Windows, open it in Edge or Chrome and
+use the browser's install app option. Menu wording and installation support
+depend on the browser and operating system.
+
+The app and plotter control require a connection to the server. An open app
+shows a warning when the device reports that it is offline and separately
+shows backend connection status. The service worker does not cache the app,
+API responses, or plotter data; a fresh launch requires the server.
+
 ## Not yet covered
 
-Automated frontend tests, i18n and a mobile-optimised layout.
+Automated frontend tests and i18n.
