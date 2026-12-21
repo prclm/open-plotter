@@ -28,6 +28,12 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict:
     return result
 
 
+def valid_variables(variables: object) -> bool:
+    return (isinstance(variables, dict) and bool(variables)
+            and all(key in ALLOWED_VARIABLES and isinstance(value, str)
+                    and _COLOR.fullmatch(value) for key, value in variables.items()))
+
+
 def _read_theme(directory_fd: int, filename: str) -> dict | None:
     try:
         info = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
@@ -47,10 +53,7 @@ def _read_theme(directory_fd: int, filename: str) -> dict | None:
         if (not isinstance(name, str) or not name.strip() or len(name) > 80
                 or any(unicodedata.category(char) in {"Cc", "Cs"} for char in name)):
             return None
-        if not isinstance(variables, dict) or not variables:
-            return None
-        if any(key not in ALLOWED_VARIABLES or not isinstance(value, str)
-               or not _COLOR.fullmatch(value) for key, value in variables.items()):
+        if not valid_variables(variables):
             return None
         return {"id": filename[:-5], "name": name, "variables": variables}
     except (OSError, UnicodeError, ValueError, RecursionError):

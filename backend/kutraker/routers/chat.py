@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .limited import LimitedBodyRoute
+from .themes import _unique_object, valid_variables
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"], route_class=LimitedBodyRoute)
 MAX_MESSAGES = 20
@@ -46,6 +47,22 @@ async def status(request: Request) -> dict:
 
 @router.post("/completions")
 async def completions(payload: CompletionIn, request: Request) -> dict:
+    return {"content": await complete(payload, request, request.app.state.settings.ai_system_prompt)}
+
+
+@router.post("/theme-completions")
+async def theme_completions(payload: CompletionIn, request: Request) -> dict:
+    content = await complete(payload, request, request.app.state.settings.ai_theme_system_prompt)
+    try:
+        variables = json.loads(content, object_pairs_hook=_unique_object)
+        if not valid_variables(variables):
+            raise ValueError("invalid variables")
+    except (ValueError, RecursionError):
+        raise HTTPException(502, "AI response is not a valid theme") from None
+    return {"content": json.dumps(variables)}
+
+
+async def complete(payload: CompletionIn, request: Request, system_prompt: str) -> str:
     settings = request.app.state.settings
     if not enabled(settings):
         raise HTTPException(503, "AI chat is not configured")
@@ -58,7 +75,7 @@ async def completions(payload: CompletionIn, request: Request) -> dict:
 
     body = {
         "model": settings.ai_model,
-        "messages": [{"role": "system", "content": settings.ai_system_prompt}]
+        "messages": [{"role": "system", "content": system_prompt}]
         + [message.model_dump() for message in payload.messages],
         "stream": False,
         "max_tokens": MAX_OUTPUT_TOKENS,
@@ -92,4 +109,4 @@ async def completions(payload: CompletionIn, request: Request) -> dict:
         raise HTTPException(504, "AI service timed out") from None
     except (httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError, KeyError, IndexError, UnicodeError, RecursionError):
         raise HTTPException(502, "AI service unavailable") from None
-    return {"content": content}
+    return content

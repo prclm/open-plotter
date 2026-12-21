@@ -21,6 +21,7 @@ def client(tmp_path):
         db_path=":memory:", upload_dir=str(tmp_path / "uploads"), api_key="local-key",
         ai_base_url="https://provider.test/v1/", ai_api_key="upstream-key", ai_model="test-model",
         ai_system_prompt="Plotter instructions",
+        ai_theme_system_prompt="Theme instructions",
     )
     with TestClient(create_app(settings), headers={"X-API-Key": "local-key"}) as c:
         yield c
@@ -74,6 +75,44 @@ def test_completion_sends_server_prompt_and_returns_only_content(client, monkeyp
     response = client.post(CHAT, json={"messages": MESSAGES})
     assert response.status_code == 200
     assert response.json() == {"content": "<svg/>"}
+
+
+def test_theme_completion_uses_separate_prompt_and_never_writes_themes(client, monkeypatch, tmp_path):
+    themes_dir = tmp_path / "themes"
+    themes_dir.mkdir()
+    theme_file = themes_dir / "existing.json"
+    theme_file.write_text('{"name":"Existing","variables":{"--app-bg":"#fff"}}')
+    client.app.state.settings.themes_dir = str(themes_dir)
+
+    def handler(request):
+        body = json.loads(request.content)
+        assert body["messages"] == [{"role": "system", "content": "Theme instructions"}] + MESSAGES
+        return httpx.Response(200, json={"choices": [{"message": {
+            "content": '{"--app-bg":"#123","--app-text":"#ffffff"}'
+        }}]})
+
+    mock_upstream(monkeypatch, handler)
+    response = client.post("/api/v1/chat/theme-completions", json={"messages": MESSAGES})
+    assert response.status_code == 200
+    assert json.loads(response.json()["content"]) == {"--app-bg": "#123", "--app-text": "#ffffff"}
+    assert list(themes_dir.iterdir()) == [theme_file]
+    assert theme_file.read_text() == '{"name":"Existing","variables":{"--app-bg":"#fff"}}'
+    assert client.post("/api/v1/chat/theme-completions", headers={"X-API-Key": "wrong"}, json={"messages": MESSAGES}).status_code == 401
+
+
+@pytest.mark.parametrize("content", [
+    '{}', '[]', '{"--other":"#fff"}', '{"--app-bg":"url(x)"}',
+    '{"--app-bg":"#fff; color:red"}', '{"--app-bg":123}',
+    '{"--app-bg":"#fff","--app-bg":"#000"}',
+    '```json\n{"--app-bg":"#fff"}\n```', '{"--app-bg":"#fff"} extra',
+])
+def test_invalid_ai_theme_is_rejected(client, monkeypatch, content):
+    mock_upstream(monkeypatch, lambda request: httpx.Response(
+        200, json={"choices": [{"message": {"content": content}}]}
+    ))
+    response = client.post("/api/v1/chat/theme-completions", json={"messages": MESSAGES})
+    assert response.status_code == 502
+    assert response.json() == {"detail": "AI response is not a valid theme"}
 
 
 @pytest.mark.parametrize("messages", [
