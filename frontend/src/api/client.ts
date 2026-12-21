@@ -1,6 +1,7 @@
 import type {
   ChatMessage, ConvertParams, FileRecord, Job, Material, Preview, PlotterStatus, QueueState, SerialPort, Webhook,
 } from "./types";
+import type { ServerTheme } from "../theme";
 
 const KEY_STORAGE = "kutsail.apiKey";
 export const getApiKey = () => { try { return localStorage.getItem(KEY_STORAGE) ?? ""; } catch { return ""; } };
@@ -27,6 +28,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
+  themes: () => request<ServerTheme[]>("GET", "/themes"),
   status: () => request<PlotterStatus>("GET", "/status"),
   ports: () => request<SerialPort[]>("GET", "/serial/ports"),
   connect: (port: string, baudrate = 9600) => request<PlotterStatus>("POST", "/serial/connect", { port, baudrate }),

@@ -18,7 +18,7 @@ from .config import Settings, settings as default_settings
 from .context import Context
 from .db import Database
 from .mqtt_bridge import MqttBridge
-from .routers import chat, console, files, jobs, serial, webhooks as webhooks_router
+from .routers import chat, console, files, jobs, serial, themes, webhooks as webhooks_router
 from .webhooks import WebhookDispatcher
 from .ws import WebSocketHub
 
@@ -72,6 +72,7 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
     app.include_router(files.preview_router, dependencies=guard)
     app.include_router(chat.router, dependencies=guard)
     app.include_router(jobs.router, dependencies=guard)
+    app.include_router(themes.router, dependencies=guard)
     app.include_router(webhooks_router.router, dependencies=guard)
 
     @app.get("/api/v1/health", tags=["meta"])
