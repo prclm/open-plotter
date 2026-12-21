@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from kutraker.config import Settings
 from kutraker.main import create_app
 from kutraker.routers import chat
+from kutraker.routers.limited import CHAT_REQUEST_BYTES
 
 CHAT = "/api/v1/chat/completions"
 PREVIEW = "/api/v1/files/preview-code"
@@ -130,6 +131,14 @@ def test_message_byte_and_request_limits(client):
     assert client.post(CHAT, json={"messages": [{"role": "user", "content": "é" * 4001}]}).status_code == 413
     assert client.post(CHAT, json={"messages": [{"role": "user", "content": "x" * 8000}] * 9}).status_code == 413
     assert client.post(CHAT, content=b" " * (chat.MAX_UPSTREAM_BYTES)).status_code == 413
+
+
+@pytest.mark.parametrize("path", [CHAT, "/api/v1/chat/theme-completions"])
+def test_chat_request_body_limit(client, path):
+    assert client.post(path, content=b" " * CHAT_REQUEST_BYTES).status_code == 422
+    response = client.post(path, content=b" " * (CHAT_REQUEST_BYTES + 1))
+    assert response.status_code == 413
+    assert response.json() == {"detail": "request too large"}
 
 
 @pytest.mark.parametrize(("response", "code"), [
