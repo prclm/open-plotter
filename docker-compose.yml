@@ -10,10 +10,12 @@ services:
     environment:
       KUTTER_DB_PATH: /data/kutter.db
       KUTTER_UPLOAD_DIR: /data/uploads
+      KUTTER_THEMES_DIR: /themes
     group_add:
       - "${KUTTER_SERIAL_GID:-20}"
     volumes:
       - kutter-data:/data
+      - "${KUTTER_THEMES_HOST_DIR:-./themes}:/themes:ro"
     devices:
       # Adjust to the host device of the CH341 adapter
       - "${KUTTER_SERIAL_DEVICE:-/dev/ttyUSB0}:/dev/ttyUSB0"
