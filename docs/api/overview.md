@@ -18,7 +18,7 @@
 directory. It uses the normal API-key guard; see
 [deployment.md](../deployment.md#server-themes) for the format and allowlist.
 
-More areas are added by later PRs (files, jobs, webhooks).
+See the linked area documents for the current endpoints and their limitations.
 
 ## WebSocket `/ws`
 

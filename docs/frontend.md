@@ -97,6 +97,9 @@ shows a warning when the device reports that it is offline and separately
 shows backend connection status. The service worker does not cache the app,
 API responses, or plotter data; a fresh launch requires the server.
 
-## Not yet covered
+## Testing and remaining work
 
-Automated frontend tests and i18n.
+Frontend tests and validation commands are listed in
+[development.md](development.md#verification). They complement, rather than
+replace, the [manual scenarios](manual-testing.md). Internationalization is
+not yet covered.
