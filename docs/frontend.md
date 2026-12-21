@@ -43,7 +43,7 @@ src/
 
 | Page | Content |
 |---|---|
-| Dashboard | Plotter connected/disconnected, current speed, current pressure, active job (with progress), last job, queue length |
+| Dashboard | Plotter status and jobs, manual controls, optional locally persisted AI chat with SVG preview and explicit save |
 | Jobs | Active/queued jobs (remove queued), history, replot last, pause/resume/cancel |
 | Files | SVG upload or pasted code, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
 | Manual Control | Port selection, connect/disconnect, HPGL terminal (TX blue, RX green), raw command input with history (up/down), presets |

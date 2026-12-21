@@ -1,9 +1,9 @@
 import type {
-  ConvertParams, FileRecord, Job, Material, Preview, PlotterStatus, QueueState, SerialPort, Webhook,
+  ChatMessage, ConvertParams, FileRecord, Job, Material, Preview, PlotterStatus, QueueState, SerialPort, Webhook,
 } from "./types";
 
 const KEY_STORAGE = "kutsail.apiKey";
-export const getApiKey = () => localStorage.getItem(KEY_STORAGE) ?? "";
+export const getApiKey = () => { try { return localStorage.getItem(KEY_STORAGE) ?? ""; } catch { return ""; } };
 export const setApiKey = (k: string) => localStorage.setItem(KEY_STORAGE, k);
 
 export class ApiError extends Error {
@@ -36,8 +36,12 @@ export const api = {
   files: () => request<FileRecord[]>("GET", "/files"),
   upload: (file: File) => { const f = new FormData(); f.append("file", file); return request<FileRecord>("POST", "/files", f); },
   createFileFromCode: (name: string, svg: string) => request<FileRecord>("POST", "/files/code", { name, svg }),
+  previewCode: (svg: string) => request<Preview>("POST", "/files/preview-code", { svg }),
   deleteFile: (id: number) => request<void>("DELETE", `/files/${id}`),
   preview: (id: number, p: Partial<ConvertParams>) => request<Preview>("POST", `/files/${id}/preview`, p),
+
+  chatStatus: () => request<{ enabled: boolean }>("GET", "/chat/status"),
+  chatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/completions", { messages }),
 
   materials: () => request<Material[]>("GET", "/materials"),
   addMaterial: (m: Partial<Material>) => request<Material>("POST", "/materials", m),

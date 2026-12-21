@@ -38,7 +38,26 @@ All settings are environment variables prefixed `KUTTER_` (see `.env.example` an
 | `KUTTER_DRIVER` | `hpgl` | Plotter driver ([drivers.md](drivers.md)) |
 | `KUTTER_CORS_ORIGINS` | `["*"]` | JSON list |
 | `KUTTER_MAX_UPLOAD_BYTES` | 10485760 | Upload limit; nginx allows 11 MiB for multipart overhead and must be adjusted if this limit is increased |
+| `KUTTER_AI_BASE_URL` | unset | OpenAI-compatible API base URL, including `/v1` |
+| `KUTTER_AI_API_KEY` | unset | Provider API key, kept on the backend |
+| `KUTTER_AI_MODEL` | unset | Provider model name |
+| `KUTTER_AI_SYSTEM_PROMPT` | built-in SVG prompt | Override the system prompt sent to the provider |
 | `KUTTER_MQTT_*` | | See [integrations/mqtt.md](integrations/mqtt.md) |
+
+### Optional AI chat
+
+Set the AI base URL, API key and model in `.env` to enable the dashboard chat,
+then restart the backend. The backend sends the conversation and system prompt
+to the configured provider; do not send confidential information unless you
+trust that provider. Conversation history is stored in the browser's local
+storage and can be cleared in the chat. The provider key is never sent to the
+browser. Set `KUTTER_API_KEY` and use HTTPS to restrict access to the chat and
+avoid unauthorized provider charges. See [security.md](security.md).
+
+Generated SVG is untrusted: the preview uses the normal plotter geometry
+importer without creating a file. Saving requires an explicit action; inspect
+the preview before saving or plotting. Provider errors and invalid SVG are
+shown in the dashboard.
 
 ## Notes
 

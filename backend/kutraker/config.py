@@ -1,6 +1,14 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEFAULT_AI_SYSTEM_PROMPT = (
+    "You help design SVG artwork for a cutting plotter. Produce simple, drawable "
+    "SVG paths with physical dimensions and a viewBox. Use outlines rather than "
+    "filled areas, avoid transforms, text, and embedded images, and keep geometry "
+    "within the requested dimensions. Explain briefly when useful."
+)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KUTTER_", env_file=".env")
 
@@ -10,6 +18,10 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
     api_key: str | None = None  # if set, required as X-API-Key header (or ?api_key= for WebSocket)
+    ai_base_url: str | None = None
+    ai_api_key: str | None = None
+    ai_model: str | None = None
+    ai_system_prompt: str = DEFAULT_AI_SYSTEM_PROMPT
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

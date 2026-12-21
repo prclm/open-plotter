@@ -4,6 +4,7 @@
 |---|---|---|
 | POST | `/api/v1/files` | Upload SVG (multipart field `file`); returns file record (deduplicated by SHA-256) |
 | POST | `/api/v1/files/code` | Store pasted SVG source (`{"name": "pasted.svg", "svg": "<svg>..."}`); returns file record (deduplicated by SHA-256) |
+| POST | `/api/v1/files/preview-code` | Validate and preview SVG source (`{"svg": "<svg>..."}`) without saving it |
 | GET | `/api/v1/files` | List files |
 | GET | `/api/v1/files/{id}` | File metadata (`width_mm`, `height_mm`) |
 | DELETE | `/api/v1/files/{id}` | Delete file and its stored upload |
@@ -34,6 +35,20 @@
 `convert`: `{"driver": "hpgl", "width_mm": ..., "height_mm": ..., "lines": ["VS30;", ...], "count": 12}`
 
 Errors: `404` unknown file/material, `413` uploaded or pasted SVG too large, `422` invalid SVG or design wider than the material.
+
+## Optional AI chat
+
+`GET /api/v1/chat/status` returns `{"enabled": true}` when configured.
+`POST /api/v1/chat/completions` accepts
+`{"messages": [{"role": "user", "content": "Draw a flower"}]}` and returns
+`{"content": "..."}`. Roles are `user` or `assistant`; the server supplies the
+system prompt and calls the configured provider. These endpoints use the same
+API-key authentication as the other `/api/v1` routes. See
+[deployment.md](../deployment.md#optional-ai-chat) for configuration and privacy.
+Requests are limited to 20 messages, 8,000 UTF-8 bytes per message and 64,000
+bytes total; the chat request body is limited to 128 KiB. Provider responses are
+bounded and time out after 30 seconds. The dashboard sends the most recent
+history that fits these limits.
 
 ## Material profile
 

@@ -18,7 +18,7 @@ from .config import Settings, settings as default_settings
 from .context import Context
 from .db import Database
 from .mqtt_bridge import MqttBridge
-from .routers import console, files, jobs, serial, webhooks as webhooks_router
+from .routers import chat, console, files, jobs, serial, webhooks as webhooks_router
 from .webhooks import WebhookDispatcher
 from .ws import WebSocketHub
 
@@ -62,12 +62,15 @@ def create_app(settings: Settings = default_settings, transport_factory=SerialTr
     app = FastAPI(title="Kutraker", version="0.1.0", lifespan=lifespan)
     app.state.ctx = ctx
     app.state.api_key = settings.api_key
+    app.state.settings = settings
     guard = [Depends(require_api_key)]
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["*"], allow_headers=["*"])
     app.include_router(serial.router, dependencies=guard)
     app.include_router(console.router, dependencies=guard)
     app.include_router(files.router, dependencies=guard)
+    app.include_router(files.preview_router, dependencies=guard)
+    app.include_router(chat.router, dependencies=guard)
     app.include_router(jobs.router, dependencies=guard)
     app.include_router(webhooks_router.router, dependencies=guard)
 
