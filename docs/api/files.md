@@ -46,9 +46,10 @@ system prompt and calls the configured provider. These endpoints use the same
 API-key authentication as the other `/api/v1` routes. See
 [deployment.md](../deployment.md#optional-ai-chat) for configuration and privacy.
 Requests are limited to 20 messages, 8,000 UTF-8 bytes per message and 64,000
-bytes total; the chat request body is limited to 128 KiB. Provider responses are
-bounded and time out after 30 seconds. The dashboard sends the most recent
-history that fits these limits.
+bytes total; the chat request body is limited to 128 KiB. The provider is asked
+for at most 2,048 output tokens; its response is limited to 256 KiB and the
+returned message to 8,000 UTF-8 bytes. Requests time out after 30 seconds. The
+dashboard sends the most recent history that fits these limits.
 
 ## Material profile
 

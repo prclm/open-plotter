@@ -25,6 +25,7 @@ let chatRequest = 0;
 let previewRequest = 0;
 let statusRequest = 0;
 let saveRequest = 0;
+let pendingPrevious: ChatMessage[] | null = null;
 
 function persist() {
   storageError.value = !saveChat(messages.value);
@@ -51,12 +52,12 @@ async function send() {
   if (!content || content.length > MAX_INPUT_LENGTH || draftTooLarge.value || sending.value || status.value !== "enabled") return;
   const request = ++chatRequest;
   const previous = messages.value;
+  pendingPrevious = previous;
   const outgoing = boundedMessages([...previous, { role: "user", content }]);
   messages.value = outgoing;
   draft.value = "";
   chatError.value = "";
   sending.value = true;
-  persist();
   try {
     const result = await api.chatCompletion(requestMessages(outgoing));
     if (request !== chatRequest) return;
@@ -72,7 +73,10 @@ async function send() {
     persist();
     chatError.value = (error as Error).message || "Could not send message.";
   } finally {
-    if (request === chatRequest) sending.value = false;
+    if (request === chatRequest) {
+      sending.value = false;
+      pendingPrevious = null;
+    }
   }
 }
 
@@ -80,6 +84,7 @@ function clearChat() {
   if (saving.value) return;
   ++chatRequest;
   ++previewRequest;
+  pendingPrevious = null;
   messages.value = [];
   draft.value = "";
   sending.value = false;
@@ -132,7 +137,14 @@ async function saveSvg() {
 }
 
 onMounted(checkStatus);
-onUnmounted(() => { ++chatRequest; ++previewRequest; ++statusRequest; ++saveRequest; });
+onUnmounted(() => {
+  ++chatRequest;
+  ++previewRequest;
+  ++statusRequest;
+  ++saveRequest;
+  if (pendingPrevious) messages.value = pendingPrevious;
+  pendingPrevious = null;
+});
 </script>
 
 <template>
