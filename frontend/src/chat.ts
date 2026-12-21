@@ -63,7 +63,22 @@ export function saveChat(messages: ChatMessage[]): boolean {
 }
 
 export function extractSvg(content: string): string | null {
-  const find = (text: string) => text.match(/<svg(?=[\s/>])[^>]*\/>|<svg(?=[\s/>])[^>]*>[\s\S]*?<\/svg\s*>/i)?.[0] ?? null;
+  const find = (text: string): string | null => {
+    const tags = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<\/?[a-z_][\w:.-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+    let start = -1;
+    let depth = 0;
+    for (const match of text.matchAll(tags)) {
+      const tag = match[0];
+      if (/^<svg(?=[\s/>])/i.test(tag)) {
+        if (depth === 0) start = match.index;
+        if (!/\/\s*>$/.test(tag)) depth++;
+        else if (depth === 0) return tag;
+      } else if (depth > 0 && /^<\/svg\s*>$/i.test(tag) && --depth === 0) {
+        return text.slice(start, match.index + tag.length);
+      }
+    }
+    return null;
+  };
   const fences = content.matchAll(/```(?:svg|xml|html)?[ \t]*\r?\n([\s\S]*?)```/gi);
   for (const fence of fences) {
     const svg = find(fence[1]);

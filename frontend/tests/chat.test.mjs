@@ -10,6 +10,14 @@ test("extracts SVG from fenced and plain responses without rendering markup", ()
   assert.equal(extractSvg("<svgscript>not svg</svgscript>"), null);
 });
 
+test("extracts complete nested SVGs without confusing markup inside XML content", () => {
+  const svg = `<svg data-value=">"><!-- <svg/> </svg> --><![CDATA[</svg>]]><svg><svg/></svg><path d="M0 0"/></svg>`;
+  assert.equal(extractSvg(`Before ${svg} after <svg/>`), svg);
+  assert.equal(extractSvg(`Here:\n\`\`\`svg\n${svg}\n\`\`\``), svg);
+  assert.equal(extractSvg("<svg><svg/></svg>"), "<svg><svg/></svg>");
+  assert.equal(extractSvg("<svg><svg></svg>"), null);
+});
+
 test("storage rejects corrupt or invalid data and tolerates unavailable storage", () => {
   globalThis.localStorage = { getItem: () => "{", setItem: () => { throw Error("blocked"); } };
   assert.deepEqual(loadChat(), []);
