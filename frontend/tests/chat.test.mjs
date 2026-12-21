@@ -29,6 +29,23 @@ test("storage rejects corrupt or invalid data and tolerates unavailable storage"
   ]);
 });
 
+test("separate chat histories can be persisted and cleared independently", () => {
+  const data = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+  const motif = [{ role: "user", content: "draw" }];
+  const theme = [{ role: "user", content: "colors" }];
+  assert.equal(saveChat(motif), true);
+  assert.equal(saveChat(theme, "theme"), true);
+  assert.deepEqual(loadChat(), motif);
+  assert.deepEqual(loadChat("theme"), theme);
+  assert.equal(saveChat([], "theme"), true);
+  assert.deepEqual(loadChat("theme"), []);
+  assert.deepEqual(loadChat(), motif);
+});
+
 test("request history respects byte, total, and count limits while keeping the current message", () => {
   const current = { role: "user", content: "🎨".repeat(2000) };
   assert.equal(messageBytes(current.content), 8000);

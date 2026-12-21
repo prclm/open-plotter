@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyTheme, defaultTheme, loadTheme, resetTheme, saveTheme, THEME_STORAGE_KEY,
-  validServerThemes, validVariables,
+  generatedVariables, validServerThemes, validVariables,
 } from "../src/theme.ts";
 import tailwindConfig from "../tailwind.config.js";
 
@@ -22,6 +22,15 @@ test("only allowlisted hex colors are accepted", () => {
     { "--app-bg": "#12345" }, { "--app-bg": 123 }, [], null,
     JSON.parse('{"__proto__":"#123"}'),
   ]) assert.equal(validVariables(value), null);
+});
+
+test("generated drafts contain only valid nonempty variable objects", () => {
+  assert.deepEqual(generatedVariables('{"--app-bg":"#123","--app-text":"#abcdef80"}'),
+    { "--app-bg": "#123", "--app-text": "#abcdef80" });
+  for (const content of [
+    "{}", "[]", "not json", '{"--other":"#fff"}', '{"--app-bg":"url(x)"}',
+    '{"--app-bg":"#123; color:red"}', '{"--app-bg":123}', '```json\n{"--app-bg":"#fff"}\n```',
+  ]) assert.equal(generatedVariables(content), null);
 });
 
 test("server themes are treated as untrusted data", () => {

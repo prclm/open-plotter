@@ -29,6 +29,15 @@ export function validVariables(value: unknown): ThemeValues | null {
   return result;
 }
 
+export function generatedVariables(content: string): ThemeValues | null {
+  try {
+    const values = validVariables(JSON.parse(content));
+    return values && Object.keys(values).length ? values : null;
+  } catch {
+    return null;
+  }
+}
+
 export function validServerThemes(value: unknown): ServerTheme[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item: unknown) => {
