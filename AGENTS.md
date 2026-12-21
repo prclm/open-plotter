@@ -13,6 +13,10 @@
   physical emergency stop or confirmed machine execution.
 - Make errors and uncertain outcomes visible. Do not silently retry operations
   that might move a machine or repeat a cut.
+- Document every blocker encountered in the task handoff or relevant PR/issue,
+  including its impact, a potential solution and the expected benefit.
+  Distinguish environment-specific limits from repository defects, and do not
+  include secrets or sensitive data.
 - Add focused automated tests and update documentation for behavior changes.
   Identify relevant [manual scenarios](docs/manual-testing.md); distinguish
   simulated, real-hardware and unperformed checks in reports.

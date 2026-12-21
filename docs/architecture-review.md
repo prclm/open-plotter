@@ -118,6 +118,27 @@ units and event payloads, ordering/reconnect and compatibility. Test
 subscriber failure behavior before and after any change. Coordinate #42,
 #43, #44 and #46.
 
+### P1: Interactive testing without a physical plotter
+
+**Evidence.** Backend tests use fake transports, but the
+[manual test catalog](manual-testing.md#selection-safety-and-evidence)
+identifies that no packaged interactive browser simulator is provided.
+Scenarios requiring a connected device therefore cannot currently be performed
+interactively without a separately configured test double or real hardware.
+
+**Risk and proposal.** Missing hardware or an interactive fake can block
+repeatable manual checks of jobs, reconnection and failure handling. Evaluate
+an explicitly enabled, isolated simulator using a fake transport, with
+controllable delay, disconnects and errors, and clear simulated-state
+indicators. It must not discover, open or send commands to a real serial
+device. This would make these UI flows repeatable without physical motion,
+while remaining distinct from real-device verification.
+
+**Acceptance for follow-up.** Document startup and reset of the simulator;
+verify job and disconnect scenarios against it and test that simulator mode
+cannot access real hardware. Record simulated and real-hardware results
+separately.
+
 ### P2: Design openness and accessible themes
 
 **Evidence.** [Theme variables](../frontend/src/theme.ts),
@@ -151,7 +172,8 @@ frontend tests as absent. The
 and stale documentation easier. Document executable commands, add a
 hardware-free CI gate as separately scoped work, and maintain focused tests
 for integration boundaries and failure paths rather than adopting arbitrary
-coverage targets. Update the roadmap and docs as features change. Check
+coverage targets. This would provide reproducible feedback on each change.
+Update the roadmap and docs as features change. Check
 backup/restore, migrations, observability without secrets, dependency
 maintenance and licensing, performance with representative SVGs, supported
 hardware claims, privacy and accessibility as part of release readiness.
@@ -160,6 +182,13 @@ hardware claims, privacy and accessibility as part of release readiness.
 checks; CI runs backend and frontend tests, typecheck and build without
 hardware; release records distinguish automated, simulated and real-device
 evidence. Review license and dependency implications for #40.
+
+**Review-environment limitation.** Dedicated automated review and secret
+scanning tools were unavailable during this review; that does not establish
+their availability in other environments. Evaluate supported repository or CI
+checks for both, and document their configuration and any gaps. These checks
+would improve review consistency and help detect accidentally committed
+credentials. A limited pattern check is not equivalent to a dedicated scan.
 
 ## Open issue alignment
 
