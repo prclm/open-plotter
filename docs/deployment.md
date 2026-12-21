@@ -38,11 +38,46 @@ All settings are environment variables prefixed `KUTTER_` (see `.env.example` an
 | `KUTTER_DRIVER` | `hpgl` | Plotter driver ([drivers.md](drivers.md)) |
 | `KUTTER_CORS_ORIGINS` | `["*"]` | JSON list |
 | `KUTTER_MAX_UPLOAD_BYTES` | 10485760 | Upload limit; nginx allows 11 MiB for multipart overhead and must be adjusted if this limit is increased |
+| `KUTTER_THEMES_DIR` | `/data/themes` | Backend directory for theme JSON files; Compose sets this to the read-only `/themes` mount |
 | `KUTTER_AI_BASE_URL` | unset | OpenAI-compatible API base URL, including `/v1` |
 | `KUTTER_AI_API_KEY` | unset | Provider API key, kept on the backend |
 | `KUTTER_AI_MODEL` | unset | Provider model name |
 | `KUTTER_AI_SYSTEM_PROMPT` | built-in SVG prompt | Override the system prompt sent to the provider |
 | `KUTTER_MQTT_*` | | See [integrations/mqtt.md](integrations/mqtt.md) |
+
+### Server themes
+
+Compose mounts `./themes` into the backend at `/themes` read-only. Set
+`KUTTER_THEMES_HOST_DIR` in `.env` to use another host directory. The backend
+runs as UID 1000, so that directory and its files must be readable by it.
+Outside Compose, set `KUTTER_THEMES_DIR` to a read-only mounted directory.
+The directory may be absent or empty. Changes to files are reflected when
+clients refresh the theme list; the API never writes to the directory.
+
+Each theme is a UTF-8 JSON file, at most 16 KiB, named with a letter or digit
+followed by up to 63 letters, digits, underscores or hyphens and `.json`.
+For example, `ocean.json`:
+
+```json
+{
+  "name": "Ocean",
+  "variables": {
+    "--app-bg": "#102030",
+    "--app-surface": "#203850",
+    "--app-accent": "#0088cc"
+  }
+}
+```
+
+Only `name` and a non-empty `variables` object are allowed. Names must be
+non-blank and at most 80 characters. The allowed variables are `--app-bg`,
+`--app-surface`, `--app-surface-raised`, `--app-border`, `--app-text`,
+`--app-muted`, `--app-accent`, and `--app-accent-hover`. Each value must be a
+hex color in `#RGB`, `#RGBA`, `#RRGGBB`, or `#RRGGBBAA` form. Missing
+variables use the built-in defaults. Invalid files, duplicate keys, symlinks,
+CSS rules, imports and URLs are not accepted. The authenticated
+`GET /api/v1/themes` endpoint lists valid files, without exposing file paths.
+See [frontend.md](frontend.md#appearance) for browser controls and recovery.
 
 ### Optional AI chat
 

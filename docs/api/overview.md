@@ -14,6 +14,10 @@
 | Webhooks, health | [webhooks.md](webhooks.md) |
 | MQTT / Home Assistant | [../integrations/mqtt.md](../integrations/mqtt.md) |
 
+`GET /api/v1/themes` lists validated themes from the configured read-only
+directory. It uses the normal API-key guard; see
+[deployment.md](../deployment.md#server-themes) for the format and allowlist.
+
 More areas are added by later PRs (files, jobs, webhooks).
 
 ## WebSocket `/ws`

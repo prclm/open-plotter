@@ -47,7 +47,28 @@ src/
 | Jobs | Active/queued jobs (remove queued), history, replot last, pause/resume/cancel |
 | Files | SVG upload or pasted code, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
 | Manual Control | Port selection, connect/disconnect, HPGL terminal (TX blue, RX green), raw command input with history (up/down), presets |
-| Settings | API key, material profiles, webhooks |
+| Settings | Appearance, API key, material profiles, webhooks |
+
+## Appearance
+
+Under Settings, choose a server theme and optionally enter hex colors for
+individual application variables. Blank overrides use the selected theme
+value, then the built-in default. Preview changes the current page without
+saving; leaving Settings or reloading discards an unapplied preview. Apply
+stores the selection and overrides in this browser only. Reset to default
+removes the saved selection and overrides. Refresh themes fetches the latest
+server list; apply again to use updated values from a server theme.
+
+The browser stores a validated snapshot of an applied theme, so it remains
+usable if the server is unreachable or the theme is removed. Invalid stored
+data falls back to the built-in theme. If storage is unavailable, the page
+reports that it cannot apply or reset a saved theme. If a color combination
+makes the interface unreadable, reload to cancel a preview. To recover from
+an applied theme, remove `kutsail.theme.v1` from this site's local storage
+using browser developer tools or clear the site's storage, then reload.
+Clearing all site storage also removes other browser-local data.
+Server theme format and the variable allowlist are documented in
+[deployment.md](deployment.md#server-themes).
 
 ## Data flow
 

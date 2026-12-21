@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from "vue";
 import { api, getApiKey, setApiKey } from "../api/client";
 import type { Material, Webhook } from "../api/types";
 import { usePlotterStore } from "../stores/plotter";
+import ThemeSettings from "../components/ThemeSettings.vue";
 
 const store = usePlotterStore();
 const apiKey = ref(getApiKey());
@@ -23,6 +24,8 @@ onMounted(load);
 
 <template>
   <div class="space-y-4">
+    <ThemeSettings />
+
     <section class="card space-y-2">
       <h2 class="font-semibold">API key</h2>
       <div class="flex gap-2">
