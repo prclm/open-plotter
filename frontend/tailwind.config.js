@@ -1,6 +1,6 @@
-const themedColor = (name) => ({ opacityValue }) => opacityValue === undefined
-  ? `var(${name})`
-  : `color-mix(in srgb, var(${name}) calc(${opacityValue} * 100%), transparent)`;
+const themedColor = (name) => ({ opacityValue }) => opacityValue !== undefined && Number.isFinite(Number(opacityValue))
+  ? `color-mix(in srgb, var(${name}) ${Number(opacityValue) * 100}%, transparent)`
+  : `var(${name})`;
 
 /** @type {import('tailwindcss').Config} */
 export default {

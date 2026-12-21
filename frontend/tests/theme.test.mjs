@@ -4,6 +4,13 @@ import {
   applyTheme, defaultTheme, loadTheme, resetTheme, saveTheme, THEME_STORAGE_KEY,
   validServerThemes, validVariables,
 } from "../src/theme.ts";
+import tailwindConfig from "../tailwind.config.js";
+
+test("themed Tailwind colors preserve opaque and translucent utilities", () => {
+  const color = tailwindConfig.theme.extend.colors.slate[700];
+  assert.equal(color({ opacityValue: "var(--tw-bg-opacity)" }), "var(--app-surface-raised)");
+  assert.equal(color({ opacityValue: "0.5" }), "color-mix(in srgb, var(--app-surface-raised) 50%, transparent)");
+});
 
 test("only allowlisted hex colors are accepted", () => {
   assert.deepEqual(validVariables({ "--app-bg": "#123", "--app-text": "#abcdef80" }), {
