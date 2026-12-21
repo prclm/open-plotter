@@ -11,7 +11,9 @@
 | 6 | Frontend (Kutsail) | #6 |
 | 7 | Docker Compose | #7 |
 
-The PRs are stacked (each builds on the previous one) and should be merged in this order.
+This table records the original implementation phases, not the current PR
+merge order. See the [architecture review](architecture-review.md) for
+quality priorities and alignment with current open issues.
 
 ## Later
 

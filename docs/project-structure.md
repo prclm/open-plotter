@@ -28,5 +28,7 @@ docker-compose.yml
 ## Rules
 
 - `kutter` never imports from `kutraker`.
-- Routers contain no business logic; they call Kutter objects held in the app state.
+- Keep routers thin and move shared business logic behind application or Kutter
+  interfaces. Some existing conversion logic still lives in a router; see the
+  [architecture review](architecture-review.md#p1-shared-conversion-service-not-router-to-router-coupling).
 - Every new feature ships with tests and documentation.

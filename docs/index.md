@@ -3,6 +3,9 @@
 | Document | Content |
 |---|---|
 | [architecture.md](architecture.md) | Layers, coupling, data flow, extensibility |
+| [architecture-review.md](architecture-review.md) | Prioritized boundaries, risks and follow-up work |
+| [development.md](development.md) | Contributor and AI coding guidelines, verification commands |
+| [manual-testing.md](manual-testing.md) | Risk-based manual scenarios, simulation and hardware evidence |
 | [project-structure.md](project-structure.md) | Directory layout and module responsibilities |
 | [database-schema.md](database-schema.md) | SQLite schema |
 | [roadmap.md](roadmap.md) | Phases and related issues |

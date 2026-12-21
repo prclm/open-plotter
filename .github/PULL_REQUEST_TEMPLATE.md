@@ -23,7 +23,9 @@
 
 ## Testing
 
-<!-- How was this tested? (pytest, manual, real HSP-720 hardware?) -->
+<!-- List automated checks and relevant docs/manual-testing.md scenario IDs.
+     Record simulated and real-hardware checks separately; state what was not
+     run and why. Never claim real-hardware verification without performing it. -->
 
 ## Checklist
 
@@ -31,3 +33,4 @@
 - [ ] Documentation updated (`/docs`)
 - [ ] Loose coupling preserved (Kutter never imports from Kutraker)
 - [ ] No secrets in code
+- [ ] Relevant manual scenarios selected or omission explained; results and unperformed checks recorded

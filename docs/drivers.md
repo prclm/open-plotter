@@ -1,6 +1,9 @@
 # Drivers
 
-A driver translates device-independent geometry and settings into wire commands. Everything protocol-specific lives in `backend/kutter/drivers/`.
+A driver translates device-independent geometry and settings into wire commands.
+Some protocol-specific assumptions currently remain outside the driver; see
+the [architecture review](architecture-review.md#p1-complete-protocol-and-device-boundaries)
+and issues #41 and #48 before extending support.
 
 ## Interface (`PlotterDriver`)
 

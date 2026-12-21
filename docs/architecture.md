@@ -21,7 +21,7 @@
 
 1. **EventBus** (`kutter/events.py`): Kutter publishes events (`plotter.connected`, `job.progress`, `terminal.rx`, ...). WebSocket, MQTT and webhooks are equal subscribers.
 2. **Protocols instead of implementations**: persistence is injected into `JobQueue` as a `JobStore`; the transport is injected into `SerialManager` as a factory.
-3. **Driver abstraction** (`kutter/drivers`): geometry is device-independent (millimetres); only the driver knows units and command syntax.
+3. **Driver abstraction** (`kutter/drivers`): geometry is device-independent (millimetres), and drivers generate protocol commands. Some units and command assumptions still exist outside drivers; see the [architecture review](architecture-review.md#p1-complete-protocol-and-device-boundaries).
 4. **Versioned API** (`/api/v1`): frontend and integrations are isolated from backend internals.
 
 ## Event topics
@@ -35,7 +35,10 @@
 
 ## Extensibility (other plotters / protocols)
 
-A new device is a new `PlotterDriver` subclass plus a registry entry (see `drivers.md`, added with issue #8). The transport layer is swappable too (`Transport` ABC), e.g. TCP instead of USB serial.
+A driver subclass and registry entry are the current starting point for a new
+protocol ([drivers.md](drivers.md)); they do not yet isolate all device
+assumptions. The transport is injectable through the `Transport` ABC, although
+connection configuration currently uses serial-specific settings.
 
 ## Technology
 
