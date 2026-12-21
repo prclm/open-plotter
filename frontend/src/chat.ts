@@ -43,9 +43,9 @@ export function requestMessages(messages: ChatMessage[]): ChatMessage[] {
   return result;
 }
 
-export function loadChat(): ChatMessage[] {
+export function loadChat(key = CHAT_STORAGE_KEY): ChatMessage[] {
   try {
-    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw || raw.length > MAX_STORED_LENGTH * 6 + MAX_MESSAGES * 100) return [];
     return boundedMessages(JSON.parse(raw));
   } catch {
@@ -53,9 +53,9 @@ export function loadChat(): ChatMessage[] {
   }
 }
 
-export function saveChat(messages: ChatMessage[]): boolean {
+export function saveChat(messages: ChatMessage[], key = CHAT_STORAGE_KEY): boolean {
   try {
-    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(boundedMessages(messages)));
+    localStorage.setItem(key, JSON.stringify(boundedMessages(messages)));
     return true;
   } catch {
     return false;

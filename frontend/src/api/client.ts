@@ -44,6 +44,7 @@ export const api = {
 
   chatStatus: () => request<{ enabled: boolean }>("GET", "/chat/status"),
   chatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/completions", { messages }),
+  themeChatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/theme-completions", { messages }),
 
   materials: () => request<Material[]>("GET", "/materials"),
   addMaterial: (m: Partial<Material>) => request<Material>("POST", "/materials", m),

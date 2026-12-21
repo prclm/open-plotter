@@ -6,6 +6,8 @@ import {
   validServerThemes, validVariables,
 } from "../theme";
 import type { ServerTheme, ThemeSelection, ThemeVariable } from "../theme";
+import type { ThemeValues } from "../theme";
+import ThemeChat from "./ThemeChat.vue";
 
 const applied = ref(loadTheme());
 const selected = ref(applied.value.themeId);
@@ -14,6 +16,7 @@ const themes = ref<ServerTheme[]>([]);
 const error = ref("");
 const message = ref("");
 const previewing = ref(false);
+const generated = ref<ThemeSelection | null>(null);
 
 const unavailableSelection = computed(() => Boolean(
   selected.value &&
@@ -42,6 +45,7 @@ async function loadThemes() {
 
 function preview() {
   if (!candidate.value) return;
+  generated.value = null;
   applyTheme(candidate.value);
   previewing.value = true;
   message.value = "Preview only; apply to save it in this browser.";
@@ -53,6 +57,7 @@ function apply() {
     error.value = "Could not save the theme in this browser. Check your storage settings.";
     return;
   }
+  generated.value = null;
   applied.value = candidate.value;
   applyTheme(applied.value);
   previewing.value = false;
@@ -66,12 +71,48 @@ function reset() {
     return;
   }
   applied.value = defaultTheme();
+  generated.value = null;
   selected.value = "";
   for (const { name } of THEME_VARIABLES) delete overrides[name];
   applyTheme(applied.value);
   previewing.value = false;
   error.value = "";
   message.value = "Default theme restored.";
+}
+
+function previewGenerated(values: ThemeValues) {
+  if (!candidate.value) return;
+  generated.value = { ...candidate.value, overrides: { ...candidate.value.overrides, ...values } };
+  applyTheme(generated.value);
+  previewing.value = true;
+  message.value = "Generated theme preview only; accept it to save in this browser.";
+}
+
+function acceptGenerated() {
+  if (!generated.value) return;
+  if (!saveTheme(generated.value)) {
+    error.value = "Could not save the theme in this browser. Check your storage settings.";
+    return;
+  }
+  applied.value = generated.value;
+  selected.value = applied.value.themeId;
+  for (const { name } of THEME_VARIABLES) {
+    if (applied.value.overrides[name]) overrides[name] = applied.value.overrides[name];
+    else delete overrides[name];
+  }
+  applyTheme(applied.value);
+  generated.value = null;
+  previewing.value = false;
+  error.value = "";
+  message.value = "Generated theme accepted in this browser.";
+}
+
+function cancelGenerated() {
+  if (!generated.value) return;
+  generated.value = null;
+  applyTheme(applied.value);
+  previewing.value = false;
+  message.value = "Generated preview discarded.";
 }
 
 onMounted(loadThemes);
@@ -112,5 +153,7 @@ onUnmounted(() => { if (previewing.value) applyTheme(applied.value); });
     </div>
     <p v-if="error" class="text-sm text-rose-400" role="alert">{{ error }}</p>
     <p v-if="message" class="text-sm" role="status">{{ message }}</p>
+    <ThemeChat :can-preview="!!candidate" :can-accept="!!generated"
+               @preview="previewGenerated" @accept="acceptGenerated" @cancel="cancelGenerated" />
   </section>
 </template>

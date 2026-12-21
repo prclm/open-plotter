@@ -43,6 +43,7 @@ All settings are environment variables prefixed `KUTTER_` (see `.env.example` an
 | `KUTTER_AI_API_KEY` | unset | Provider API key, kept on the backend |
 | `KUTTER_AI_MODEL` | unset | Provider model name |
 | `KUTTER_AI_SYSTEM_PROMPT` | built-in SVG prompt | Override the system prompt sent to the provider |
+| `KUTTER_AI_THEME_SYSTEM_PROMPT` | built-in theme prompt | Override the separate prompt for theme generation |
 | `KUTTER_MQTT_*` | | See [integrations/mqtt.md](integrations/mqtt.md) |
 
 ### Server themes
@@ -81,7 +82,7 @@ See [frontend.md](frontend.md#appearance) for browser controls and recovery.
 
 ### Optional AI chat
 
-Set the AI base URL, API key and model in `.env` to enable the dashboard chat,
+Set the AI base URL, API key and model in `.env` to enable the dashboard and theme chats,
 then restart the backend. The backend sends the conversation and system prompt
 to the configured provider; do not send confidential information unless you
 trust that provider. Conversation history is stored in the browser's local
@@ -93,6 +94,14 @@ Generated SVG is untrusted: the preview uses the normal plotter geometry
 importer without creating a file. Saving requires an explicit action; inspect
 the preview before saving or plotting. Provider errors and invalid SVG are
 shown in the dashboard.
+
+The Appearance settings also offer a separate theme chat. Its system prompt can
+be overridden with `KUTTER_AI_THEME_SYSTEM_PROMPT`; even with a custom prompt,
+responses must be a non-empty JSON object of the approved variables and hex
+colors listed above. Invalid responses are rejected. The generated colors are
+previewed before explicit acceptance as browser-local overrides; server theme
+files are never modified. The theme conversation is stored separately from
+the dashboard chat and can be cleared independently.
 
 ## Notes
 

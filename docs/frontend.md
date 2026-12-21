@@ -70,6 +70,15 @@ Clearing all site storage also removes other browser-local data.
 Server theme format and the variable allowlist are documented in
 [deployment.md](deployment.md#server-themes).
 
+The optional AI theme chat under Appearance generates color drafts using the
+same configured provider as the dashboard chat. Preview a response to see it
+over the selected theme and current overrides; accept the preview explicitly to
+save it as local overrides. Discarding the preview, leaving Settings, or
+reloading restores the previously applied theme. Clear chat removes the
+separately stored local conversation without changing an accepted theme.
+Messages are sent to the configured provider, so do not include sensitive data.
+Server themes are never overwritten.
+
 ## Data flow
 
 1. On start the store fetches `/status` and the queue, then opens `/ws`.

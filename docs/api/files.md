@@ -51,6 +51,12 @@ for at most 2,048 output tokens; its response is limited to 256 KiB and the
 returned message to 8,000 UTF-8 bytes. Requests time out after 30 seconds. The
 dashboard sends the most recent history that fits these limits.
 
+`POST /api/v1/chat/theme-completions` accepts the same message format and
+limits, but uses the separate theme system prompt. It returns `{"content":
+"..."}` containing a JSON object of approved CSS variables and hex colors.
+Malformed or invalid provider output is rejected with `502`. This endpoint
+does not write or modify server themes.
+
 ## Material profile
 
 ```json

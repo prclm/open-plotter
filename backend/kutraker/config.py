@@ -8,6 +8,14 @@ DEFAULT_AI_SYSTEM_PROMPT = (
     "within the requested dimensions. Explain briefly when useful."
 )
 
+DEFAULT_AI_THEME_SYSTEM_PROMPT = (
+    "Create a color theme for an application. Return only a non-empty JSON object "
+    "mapping these CSS variables to hex colors (#RGB, #RGBA, #RRGGBB, or #RRGGBBAA): "
+    "--app-bg, --app-surface, --app-surface-raised, --app-border, --app-text, "
+    "--app-muted, --app-accent, --app-accent-hover. Do not include any other keys, "
+    "CSS rules, markdown, or explanations."
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KUTTER_", env_file=".env")
@@ -23,6 +31,7 @@ class Settings(BaseSettings):
     ai_api_key: str | None = None
     ai_model: str | None = None
     ai_system_prompt: str = DEFAULT_AI_SYSTEM_PROMPT
+    ai_theme_system_prompt: str = DEFAULT_AI_THEME_SYSTEM_PROMPT
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

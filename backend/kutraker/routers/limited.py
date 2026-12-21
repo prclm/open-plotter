@@ -13,7 +13,7 @@ class LimitedBodyRoute(APIRoute):
         async def limited(request: Request):
             await require_api_key(request)
             limit = (
-                CHAT_REQUEST_BYTES if request.url.path.endswith("/chat/completions")
+                CHAT_REQUEST_BYTES if request.url.path.endswith(("/chat/completions", "/chat/theme-completions"))
                 else max(0, request.app.state.ctx.max_upload_bytes) * 6 + 1024
             )
             chunks = []
