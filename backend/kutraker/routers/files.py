@@ -9,7 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kutter.svg_importer import Transform, apply_overcut, apply_transform, bounds, import_svg
 
+from .limited import LimitedBodyRoute
+
 router = APIRouter(prefix="/api/v1", tags=["files"])
+preview_router = APIRouter(prefix="/api/v1", tags=["files"], route_class=LimitedBodyRoute)
 
 
 class ConvertParams(BaseModel):
@@ -31,6 +34,10 @@ class ConvertParams(BaseModel):
 
 class SvgCodeIn(BaseModel):
     name: str = Field("pasted.svg", min_length=1, max_length=255)
+    svg: str = Field(min_length=1)
+
+
+class SvgPreviewIn(BaseModel):
     svg: str = Field(min_length=1)
 
 
@@ -94,6 +101,25 @@ async def upload(request: Request, file: UploadFile = File(...)) -> dict:
 @router.post("/files/code", status_code=201)
 async def create_from_code(payload: SvgCodeIn, request: Request) -> dict:
     return await store_svg(request.app.state.ctx, payload.svg.encode("utf-8"), payload.name)
+
+
+@preview_router.post("/files/preview-code")
+async def preview_code(payload: SvgPreviewIn, request: Request) -> dict:
+    try:
+        data = payload.svg.encode("utf-8")
+    except UnicodeEncodeError:
+        raise HTTPException(422, "invalid SVG") from None
+    if len(data) > request.app.state.ctx.max_upload_bytes:
+        raise HTTPException(413, "file too large")
+    try:
+        def prepare():
+            return apply_transform(import_svg(data).paths, Transform())
+
+        paths = await asyncio.to_thread(prepare)
+        _, _, x1, y1 = await asyncio.to_thread(bounds, paths)
+    except Exception:
+        raise HTTPException(422, "invalid SVG") from None
+    return {"width_mm": x1, "height_mm": y1, "paths": paths}
 
 
 @router.get("/files")

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import DashboardWidget from "../components/DashboardWidget.vue";
+import DashboardChat from "../components/DashboardChat.vue";
 import ManualControls from "../components/ManualControls.vue";
 import ProgressBar from "../components/ProgressBar.vue";
 import StatusBadge from "../components/StatusBadge.vue";
@@ -26,6 +27,7 @@ const active = computed(() => store.queue.active);
       <DashboardWidget title="Queue length" :value="s?.queue_length ?? store.queue.queued.length" />
     </div>
     <ManualControls />
+    <DashboardChat />
     <p v-if="s?.last_error" class="text-sm text-rose-400">Last error: {{ s.last_error }}</p>
   </div>
 </template>

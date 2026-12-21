@@ -47,6 +47,8 @@ export interface ConvertParams {
 
 export interface Preview { width_mm: number; height_mm: number; paths: [number, number][][] }
 
+export interface ChatMessage { role: "user" | "assistant"; content: string }
+
 export interface Webhook { id: number; url: string; events: string; enabled: number; has_secret: boolean }
 
 export interface WsMessage { event: string; data: Record<string, unknown> }
