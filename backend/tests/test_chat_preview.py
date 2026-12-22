@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from kutraker.config import Settings
 from kutraker.main import create_app
 from kutraker.routers import chat
-from kutraker.routers.limited import CHAT_REQUEST_BYTES
+from kutraker.routers.limited import CHAT_REQUEST_BYTES, CHAT_SETTINGS_REQUEST_BYTES
 
 CHAT = "/api/v1/chat/completions"
 PREVIEW = "/api/v1/files/preview-code"
@@ -30,6 +30,7 @@ def client(tmp_path):
 
 def mock_upstream(monkeypatch, handler):
     real_client = httpx.AsyncClient
+    client_options = {}
 
     class BodyStream(httpx.AsyncByteStream):
         def __init__(self, content):
@@ -42,14 +43,20 @@ def mock_upstream(monkeypatch, handler):
         response = handler(request)
         return httpx.Response(response.status_code, headers=response.headers, stream=BodyStream(response.content))
 
-    monkeypatch.setattr(chat.httpx, "AsyncClient", lambda **kwargs: real_client(
-        transport=httpx.MockTransport(streamed), **kwargs
-    ))
+    def mock_client(**kwargs):
+        client_options.update(kwargs)
+        return real_client(transport=httpx.MockTransport(streamed), **kwargs)
+
+    monkeypatch.setattr(chat.httpx, "AsyncClient", mock_client)
+    return client_options
 
 
 def test_status_configuration_and_authentication(client):
     assert client.get("/api/v1/chat/status").json() == {"enabled": True}
-    for path, method in [("/api/v1/chat/status", "get"), (CHAT, "post"), (PREVIEW, "post")]:
+    for path, method in [
+        ("/api/v1/chat/status", "get"), ("/api/v1/chat/settings", "get"),
+        (CHAT, "post"), (PREVIEW, "post"),
+    ]:
         assert getattr(client, method)(path, headers={"X-API-Key": "wrong"}).status_code == 401
     for field in ("ai_base_url", "ai_api_key", "ai_model"):
         settings = client.app.state.settings
@@ -58,6 +65,76 @@ def test_status_configuration_and_authentication(client):
         assert client.get("/api/v1/chat/status").json() == {"enabled": False}
         assert client.post(CHAT, json={"messages": MESSAGES}).status_code == 503
         setattr(settings, field, old)
+
+
+def test_ai_settings_are_persisted_masked_and_used(client, monkeypatch):
+    response = client.get("/api/v1/chat/settings")
+    assert response.status_code == 200
+    settings = response.json()
+    assert settings["model"] == "test-model"
+    assert settings["timeout_seconds"] == 120
+    assert settings["max_output_tokens"] == 2048
+    assert settings["base_url_configured"] is True
+    assert settings["api_key_configured"] is True
+    assert "api_key" not in settings
+    assert "base_url" not in settings
+
+    update = {
+        "model": "new-model",
+        "system_prompt": "New motif prompt",
+        "theme_system_prompt": "New theme prompt",
+        "timeout_seconds": 180,
+        "max_output_tokens": 1024,
+    }
+    response = client.put("/api/v1/chat/settings", json=update)
+    assert response.status_code == 200
+    assert {key: response.json()[key] for key in update} == update
+    assert "upstream-key" not in response.text
+    assert client.get("/api/v1/chat/settings").json()["model"] == "new-model"
+
+    def handler(request):
+        assert str(request.url) == "https://provider.test/v1/chat/completions"
+        assert request.headers["authorization"] == "Bearer upstream-key"
+        body = json.loads(request.content)
+        assert body["model"] == "new-model"
+        assert body["stream"] is False
+        assert body["max_tokens"] == 1024
+        if body["messages"][0]["content"] == "New theme prompt":
+            return httpx.Response(200, json={"choices": [{"message": {
+                "content": '{"--app-bg":"#123"}'
+            }}]})
+        assert body["messages"] == [{"role": "system", "content": "New motif prompt"}] + MESSAGES
+        return httpx.Response(200, json={"choices": [{"message": {"content": "<svg/>"}}]})
+
+    client_options = mock_upstream(monkeypatch, handler)
+    assert client.post(CHAT, json={"messages": MESSAGES}).status_code == 200
+    assert client_options["timeout"] == 180
+    theme = client.post("/api/v1/chat/theme-completions", json={"messages": MESSAGES})
+    assert theme.status_code == 200
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("timeout_seconds", 4), ("timeout_seconds", 301),
+    ("max_output_tokens", 0), ("max_output_tokens", 2049),
+])
+def test_ai_settings_reject_out_of_range_limits(client, field, value):
+    payload = {
+        "model": "test-model",
+        "system_prompt": "Plotter instructions",
+        "theme_system_prompt": "Theme instructions",
+        "timeout_seconds": 120,
+        "max_output_tokens": 2048,
+    }
+    payload[field] = value
+    assert client.put("/api/v1/chat/settings", json=payload).status_code == 422
+
+
+def test_ai_settings_body_limit(client):
+    path = "/api/v1/chat/settings"
+    assert client.put(path, content=b" " * CHAT_SETTINGS_REQUEST_BYTES).status_code == 422
+    response = client.put(path, content=b" " * (CHAT_SETTINGS_REQUEST_BYTES + 1))
+    assert response.status_code == 413
+    assert response.json() == {"detail": "request too large"}
 
 
 def test_completion_sends_server_prompt_and_returns_only_content(client, monkeypatch):

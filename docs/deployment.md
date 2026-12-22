@@ -30,7 +30,10 @@ docker run --rm --volumes-from "$(docker compose ps -q backend):ro" -v "$PWD:/ba
 
 ## Configuration
 
-All settings are environment variables prefixed `KUTTER_` (see `.env.example` and `backend/kutraker/config.py`):
+Server and deployment settings use environment variables prefixed `KUTTER_`
+(see `.env.example` and `backend/kutraker/config.py`). AI runtime settings can
+also be changed from dashboard Settings and are persisted in the backend
+database:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -41,9 +44,11 @@ All settings are environment variables prefixed `KUTTER_` (see `.env.example` an
 | `KUTTER_THEMES_DIR` | `/data/themes` | Backend directory for theme JSON files; Compose sets this to the read-only `/themes` mount |
 | `KUTTER_AI_BASE_URL` | unset | OpenAI-compatible API base URL, including `/v1` |
 | `KUTTER_AI_API_KEY` | unset | Provider API key, kept on the backend |
-| `KUTTER_AI_MODEL` | unset | Provider model name |
-| `KUTTER_AI_SYSTEM_PROMPT` | built-in SVG prompt | Override the system prompt sent to the provider |
-| `KUTTER_AI_THEME_SYSTEM_PROMPT` | built-in theme prompt | Override the separate prompt for theme generation |
+| `KUTTER_AI_MODEL` | unset | Initial model value; editable in dashboard Settings |
+| `KUTTER_AI_SYSTEM_PROMPT` | built-in SVG prompt | Initial motif prompt; editable in dashboard Settings |
+| `KUTTER_AI_THEME_SYSTEM_PROMPT` | built-in theme prompt | Initial theme prompt; editable in dashboard Settings |
+| `KUTTER_AI_TIMEOUT_SECONDS` | `120` | Initial timeout in seconds (5–300); editable in dashboard Settings |
+| `KUTTER_AI_MAX_OUTPUT_TOKENS` | `2048` | Initial output token limit (1–2048); editable in dashboard Settings |
 | `KUTTER_MQTT_*` | | See [integrations/mqtt.md](integrations/mqtt.md) |
 
 ### Server themes
@@ -82,22 +87,27 @@ See [frontend.md](frontend.md#appearance) for browser controls and recovery.
 
 ### Optional AI chat
 
-Set the AI base URL, API key and model in `.env` to enable the dashboard and theme chats,
-then restart the backend. The backend sends the conversation and system prompt
-to the configured provider; do not send confidential information unless you
-trust that provider. Conversation history is stored in the browser's local
-storage and can be cleared in the chat. The provider key is never sent to the
-browser. Set `KUTTER_API_KEY` and use HTTPS to restrict access to the chat and
-avoid unauthorized provider charges. See [security.md](security.md).
+Set `KUTTER_AI_BASE_URL` and `KUTTER_AI_API_KEY` in `.env` to configure the
+provider, then restart the backend. Set the model, motif and theme prompts,
+timeout and output token limit on the dashboard's Settings page. Those values
+are persisted in the backend settings database and take effect immediately;
+existing environment values provide their initial defaults. The provider URL
+and key are never returned to the browser.
+
+The backend sends the conversation and system prompt to the configured
+provider; do not send confidential information unless you trust that provider.
+Conversation history is stored in the browser's local storage and can be
+cleared in the chat. Set `KUTTER_API_KEY` and use HTTPS to restrict access to
+settings and chat and avoid unauthorized provider charges. See [security.md](security.md).
 
 Generated SVG is untrusted: the preview uses the normal plotter geometry
 importer without creating a file. Saving requires an explicit action; inspect
 the preview before saving or plotting. Provider errors and invalid SVG are
 shown in the dashboard.
 
-The Appearance settings also offer a separate theme chat. Its system prompt can
-be overridden with `KUTTER_AI_THEME_SYSTEM_PROMPT`; even with a custom prompt,
-responses must be a non-empty JSON object of the approved variables and hex
+The Appearance settings also offer a separate theme chat. Its system prompt is
+editable on the dashboard Settings page; even with a custom prompt, responses
+must be a non-empty JSON object of the approved variables and hex
 colors listed above. Invalid responses are rejected. The generated colors are
 previewed before explicit acceptance as browser-local overrides; server theme
 files are never modified. The theme conversation is stored separately from

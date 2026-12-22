@@ -39,6 +39,14 @@ Errors: `404` unknown file/material, `413` uploaded or pasted SVG too large, `42
 ## Optional AI chat
 
 `GET /api/v1/chat/status` returns `{"enabled": true}` when configured.
+`GET /api/v1/chat/settings` returns the effective model, prompts, timeout and
+output token limit, plus booleans indicating whether the provider URL and key
+are configured. It never returns the URL or key. `PUT /api/v1/chat/settings`
+updates the model, both prompts, timeout (5–300 seconds) and output token limit
+(1–2,048); these values are persisted in the backend settings database.
+The settings request body is limited to 80 KiB. Environment values provide
+initial defaults for these editable fields.
+`KUTTER_AI_BASE_URL` and `KUTTER_AI_API_KEY` remain environment-only.
 `POST /api/v1/chat/completions` accepts
 `{"messages": [{"role": "user", "content": "Draw a flower"}]}` and returns
 `{"content": "..."}`. Roles are `user` or `assistant`; the server supplies the
@@ -48,8 +56,9 @@ API-key authentication as the other `/api/v1` routes. See
 Requests are limited to 20 messages, 8,000 UTF-8 bytes per message and 64,000
 bytes total; the chat request body is limited to 128 KiB. The provider is asked
 for at most 2,048 output tokens; its response is limited to 256 KiB and the
-returned message to 8,000 UTF-8 bytes. Requests time out after 30 seconds. The
-dashboard sends the most recent history that fits these limits.
+returned message to 8,000 UTF-8 bytes. Requests time out after the configured
+5–300 seconds (120 seconds by default). The dashboard sends the most recent
+history that fits these limits.
 
 `POST /api/v1/chat/theme-completions` accepts the same message format and
 limits, but uses the separate theme system prompt. It returns `{"content":

@@ -49,6 +49,16 @@ export interface Preview { width_mm: number; height_mm: number; paths: [number, 
 
 export interface ChatMessage { role: "user" | "assistant"; content: string }
 
+export interface ChatSettings {
+  model: string;
+  system_prompt: string;
+  theme_system_prompt: string;
+  timeout_seconds: number;
+  max_output_tokens: number;
+  base_url_configured: boolean;
+  api_key_configured: boolean;
+}
+
 export interface Webhook { id: number; url: string; events: string; enabled: number; has_secret: boolean }
 
 export interface WsMessage { event: string; data: Record<string, unknown> }
