@@ -1,0 +1,63 @@
+[tools]
+python = "3.13"
+node = "22"
+
+[env]
+KUTTER_DB_PATH = "/workspaces/open-plotter/backend/data/kutter.db"
+KUTTER_UPLOAD_DIR = "/workspaces/open-plotter/backend/data/uploads"
+KUTTER_THEMES_DIR = "/workspaces/open-plotter/backend/data/themes"
+KUTTER_AI_BASE_URL = "${LITELLM_BASE_URL}"
+KUTTER_AI_API_KEY = "${LITELLM_API_KEY}"
+KUTTER_AI_MODEL = "${LITELLM_MODEL_CODEING}"
+
+[tasks."backend-dev"]
+description = "Start backend FastAPI server with hot reload"
+dir = "backend"
+depends = ["backend-install"]
+run = "uvicorn kutraker.main:app --reload --host 0.0.0.0 --port 8000"
+
+[tasks."backend-install"]
+description = "Install backend Python dependencies"
+dir = "backend"
+run = "pip install -r requirements.txt"
+
+[tasks."backend-build"]
+description = "Build backend (optional, for production)"
+dir = "backend"
+run = "pip install --user -r requirements.txt"
+
+[tasks."frontend-dev"]
+description = "Start frontend Vite development server"
+dir = "frontend"
+depends = ["frontend-install"]
+run = "npm run dev"
+
+[tasks."frontend-install"]
+description = "Install frontend Node dependencies"
+dir = "frontend"
+run = "npm install"
+
+[tasks."frontend-build"]
+description = "Build frontend for production"
+dir = "frontend"
+run = "npm run build"
+
+[tasks."docker-up"]
+description = "Start all services with docker-compose"
+run = "docker-compose up"
+shell = "sh"
+
+[tasks."docker-down"]
+description = "Stop all services with docker-compose"
+run = "docker-compose down"
+shell = "sh"
+
+[tasks."docker-up-detached"]
+description = "Start all services with docker-compose in detached mode"
+run = "docker-compose up -d"
+shell = "sh"
+
+[tasks."docker-rebuild"]
+description = "Rebuild and start all services with docker-compose"
+run = "docker-compose up --build"
+shell = "sh"
