@@ -24,3 +24,11 @@
   do not impose an unapproved design system.
 - Follow [development guidelines](docs/development.md) and consult the
   [architecture review](docs/architecture-review.md) for known boundaries.
+
+# Development environment
+
+- Backend runs on http://localhost:8000, frontend on http://localhost:5174
+- Use `mise run backend-dev` and `mise run frontend-dev` to start dev servers
+- AI configuration is in `mise.toml` with hardcoded values for development (use codespace secrets)
+- Data directory is `backend/data/` (gitignored)
+- Browser access is allowed for UI testing - pages can be shared via Ctrl+Shift+A
