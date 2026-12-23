@@ -1,5 +1,5 @@
 import type {
-  ChatMessage, ConvertParams, FileRecord, Job, Material, Preview, PlotterStatus, QueueState, SerialPort, Webhook,
+  ChatMessage, ChatSettings, ConvertParams, FileRecord, Job, Material, Preview, PlotterStatus, QueueState, SerialPort, Webhook,
 } from "./types";
 import type { ServerTheme } from "../theme";
 
@@ -43,6 +43,9 @@ export const api = {
   preview: (id: number, p: Partial<ConvertParams>) => request<Preview>("POST", `/files/${id}/preview`, p),
 
   chatStatus: () => request<{ enabled: boolean }>("GET", "/chat/status"),
+  chatSettings: () => request<ChatSettings>("GET", "/chat/settings"),
+  updateChatSettings: (settings: Omit<ChatSettings, "base_url_configured" | "api_key_configured">) =>
+    request<ChatSettings>("PUT", "/chat/settings", settings),
   chatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/completions", { messages }),
   themeChatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/theme-completions", { messages }),
 

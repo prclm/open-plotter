@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
 import { api, getApiKey, setApiKey } from "../api/client";
-import type { Material, Webhook } from "../api/types";
+import type { ChatSettings, Material, Webhook } from "../api/types";
 import { usePlotterStore } from "../stores/plotter";
 import ThemeSettings from "../components/ThemeSettings.vue";
 
@@ -9,12 +9,24 @@ const store = usePlotterStore();
 const apiKey = ref(getApiKey());
 const materials = ref<Material[]>([]);
 const hooks = ref<Webhook[]>([]);
+const ai = reactive<ChatSettings>({
+  model: "", system_prompt: "", theme_system_prompt: "",
+  timeout_seconds: 120, max_output_tokens: 2048,
+  base_url_configured: false, api_key_configured: false,
+});
 const mat = reactive({ name: "", width_mm: 500, speed: 30, force: 100, overcut_mm: 0 });
 const hook = reactive({ url: "", events: "job.done,job.failed", secret: "" });
 const err = ref("");
 
 async function load() {
-  try { [materials.value, hooks.value] = await Promise.all([api.materials(), api.webhooks()]); }
+  try {
+    const [loadedMaterials, loadedHooks, loadedAi] = await Promise.all([
+      api.materials(), api.webhooks(), api.chatSettings(),
+    ]);
+    materials.value = loadedMaterials;
+    hooks.value = loadedHooks;
+    Object.assign(ai, loadedAi);
+  }
   catch (e) { err.value = (e as Error).message; }
 }
 const guard = async (fn: () => Promise<unknown>) => { err.value = ""; try { await fn(); await load(); } catch (e) { err.value = (e as Error).message; } };
@@ -33,6 +45,34 @@ onMounted(load);
         <button class="btn" @click="setApiKey(apiKey); store.start(); load()">Save</button>
       </div>
       <p class="text-xs text-slate-400">Stored in this browser only. Reload the page after changing it.</p>
+    </section>
+
+    <section class="card space-y-3">
+      <h2 class="font-semibold">AI chat</h2>
+      <p class="text-xs text-slate-400">
+        Provider URL and API key are read from the backend environment and are never returned here.
+        URL {{ ai.base_url_configured ? "configured" : "not configured" }};
+        API key {{ ai.api_key_configured ? "configured" : "not configured" }}.
+      </p>
+      <label class="block text-sm">Model
+        <input v-model="ai.model" required maxlength="200" class="input mt-1 w-full" />
+      </label>
+      <label class="block text-sm">Motif system prompt
+        <textarea v-model="ai.system_prompt" required maxlength="8000" rows="4" class="input mt-1 w-full" />
+      </label>
+      <label class="block text-sm">Theme system prompt
+        <textarea v-model="ai.theme_system_prompt" required maxlength="8000" rows="4" class="input mt-1 w-full" />
+      </label>
+      <div class="flex flex-wrap gap-3 text-sm">
+        <label>Timeout (seconds)
+          <input v-model.number="ai.timeout_seconds" type="number" min="5" max="300" required class="input ml-1 w-24" />
+        </label>
+        <label>Maximum output tokens
+          <input v-model.number="ai.max_output_tokens" type="number" min="1" max="2048" required class="input ml-1 w-24" />
+        </label>
+      </div>
+      <button class="btn" @click="guard(() => api.updateChatSettings(ai))">Save AI settings</button>
+      <p class="text-xs text-slate-400">Settings are stored on the backend and take effect immediately. Timeout: 5–300 seconds.</p>
     </section>
 
     <section class="card space-y-3">

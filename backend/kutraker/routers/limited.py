@@ -4,6 +4,7 @@ from fastapi.routing import APIRoute
 from ..auth import require_api_key
 
 CHAT_REQUEST_BYTES = 128 * 1024
+CHAT_SETTINGS_REQUEST_BYTES = 80 * 1024
 
 
 class LimitedBodyRoute(APIRoute):
@@ -12,10 +13,12 @@ class LimitedBodyRoute(APIRoute):
 
         async def limited(request: Request):
             await require_api_key(request)
-            limit = (
-                CHAT_REQUEST_BYTES if request.url.path.endswith(("/chat/completions", "/chat/theme-completions"))
-                else max(0, request.app.state.ctx.max_upload_bytes) * 6 + 1024
-            )
+            if request.url.path.endswith(("/chat/completions", "/chat/theme-completions")):
+                limit = CHAT_REQUEST_BYTES
+            elif request.url.path.endswith("/chat/settings"):
+                limit = CHAT_SETTINGS_REQUEST_BYTES
+            else:
+                limit = max(0, request.app.state.ctx.max_upload_bytes) * 6 + 1024
             chunks = []
             size = 0
             async for chunk in request.stream():

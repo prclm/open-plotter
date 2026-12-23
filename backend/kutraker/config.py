@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,8 @@ class Settings(BaseSettings):
     ai_model: str | None = None
     ai_system_prompt: str = DEFAULT_AI_SYSTEM_PROMPT
     ai_theme_system_prompt: str = DEFAULT_AI_THEME_SYSTEM_PROMPT
+    ai_timeout_seconds: int = Field(default=120, ge=5, le=300)
+    ai_max_output_tokens: int = Field(default=2048, ge=1, le=2048)
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

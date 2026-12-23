@@ -180,15 +180,23 @@ or a consented test provider with synthetic prompts.
 **Automated relation:** `backend/tests/test_chat_preview.py` and
 `frontend/tests/chat*.test.mjs`.
 
-1. With the provider unconfigured, open the chat and observe its availability.
-   If a test provider is configured, read the disclosure before submitting
-   synthetic content; request an SVG and preview it.
-2. Leave without saving, then repeat and use the explicit save action. Test a
-   provider error or unavailable provider where feasible.
+1. With the provider unconfigured, open Settings and verify it reports the URL
+   and key as not configured. For the configured case, set only the provider
+   URL and key in the backend environment, restart it, then enter a model,
+   prompts, timeout and token limit in Settings.
+2. Save, reload the dashboard and restart the isolated backend; verify the
+   settings persist and the URL and key are never shown. With a consented test
+   provider, submit synthetic content and exercise a response within the
+   configured timeout and one that exceeds it.
+3. Request an SVG and preview it. Leave without saving, then repeat and use
+   the explicit save action. Test a provider error or unavailable provider
+   where feasible.
 
 **Expected:** Availability and failures are understandable; preview alone
-does not save a file or start a job. Saving is explicit. No secret or private
-content is sent to a provider. The manual SVG workflow remains available.
+does not save a file or start a job. Saving is explicit. Editable settings
+persist, and provider credentials remain environment-only and are never
+returned to the browser. No secret or private content is sent to a provider.
+The manual SVG workflow remains available.
 
 ### MAN-INTEGRATION-01 — notifications and API errors
 
