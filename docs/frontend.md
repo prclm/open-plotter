@@ -29,7 +29,7 @@ src/
     useWebSocket.ts          # auto-reconnecting /ws client
   pages/
     DashboardPage.vue        # widgets, job controls, motif idea input
-    ShapeJourneyPage.vue     # Shape Buddy preview and previous AI design chat
+    ShapeJourneyPage.vue     # ShapeBuddy workflow
     JobsPage.vue             # queue, history, replot
     FilesPage.vue            # upload or paste SVG, preview, transform, plot
     ManualControlPage.vue    # connection, terminal, command presets
@@ -45,7 +45,7 @@ src/
 | Page | Content |
 |---|---|
 | Dashboard | Plotter status and jobs, active job controls, motif idea input |
-| Shape Buddy | UI preview with an optional illustrative example; the service is not connected. The previous locally persisted AI design chat remains accessible separately. |
+| ShapeBuddy | Optional guided motif provider, brief approval, candidate review and explicit saving. |
 | Jobs | Active/queued jobs (remove queued), history, replot last, pause/resume/cancel |
 | Files | SVG upload or pasted code, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
 | Manual Control | Port selection, connect/disconnect, HPGL terminal (TX blue, RX green), raw command input with history (up/down), presets |
@@ -73,7 +73,7 @@ Server theme format and the variable allowlist are documented in
 [deployment.md](deployment.md#server-themes).
 
 The optional AI theme chat under Appearance generates color drafts using the
-same configured provider as the previous AI design chat. Preview a response to see it
+configured AI provider. Preview a response to see it
 over the selected theme and current overrides; accept the preview explicitly to
 save it as local overrides. Discarding the preview, leaving Settings, or
 reloading restores the previously applied theme. Clear chat removes the
@@ -81,14 +81,50 @@ separately stored local conversation without changing an accepted theme.
 Messages are sent to the configured provider, so do not include sensitive data.
 Server themes are never overwritten.
 
-The Shape Buddy interface is a preview, not a connected Shape Journey service.
-An idea entered on Dashboard is held in memory and passed to the Shape Buddy
-page without being included in the URL or sent to a provider. It is lost on
-reload. The optional example uses placeholder drawings and findings; selecting
-an example's save form or editing its suggested name does not save a file or
-start a job.
-The previous AI design chat and its local history remain available on the Shape
-Buddy page; its existing preview and explicit save behavior is unchanged.
+An idea entered on Dashboard is held in memory until a journey is started; it
+is not included in the URL. Starting a journey stores it on the configured
+service. Refinement and image generation send information to the configured
+provider and may incur charges. The browser stores session and generation IDs
+and request-recovery keys locally, not the idea itself. Browser storage must
+be available before requests can start.
+
+The brief's subject, features, pose, style and dimensions can be edited directly,
+including after the questions or a generation. Each edit creates a new revision
+and clears a pending question; previous generations retain their original
+revision. Approving without further questions is an explicit option and does
+not make an AI call. Approve each brief revision before generating. Candidates are
+processed by the provider independently; findings and diagnostic images are
+shown only when expanded. Each candidate shows the original SVG as a filled
+shape or the Open Plotter cut paths. Select a material color or a custom color
+for either view. Color is a visual approximation and does not change the
+stored SVG or cutting settings. Original images, masks and diagnostic images
+remain in the expanded findings. Open an available view or diagnostic to
+inspect it full-screen with zoom, pointer dragging, scrolling or arrow keys.
+Close the viewer with its button or Escape. Reprocessing uses the saved source image. Each save
+requires a separate action, a successful Open Plotter cut-path preview and an
+editable file name. It never creates a job. Session deletion is an explicit
+request and may wait or be blocked by uncertain operations. A design whose
+deletion has been requested remains read-only. Pending requests remain tracked
+for their original design, while a different design can be selected or started;
+an unresolved request with no known design still blocks new requests. The
+design selector uses titles or numbered fallbacks, not provider identifiers.
+
+In Settings, a material may optionally have a color; it can also be added,
+changed or cleared on an existing material. Files shows the selected material's
+color behind the cut paths. Material color does not affect a conversion.
+
+Request details are collapsed below the workflow; a concise warning remains
+visible when a request is being tracked. The interface records idempotency keys before requests and uses lookup after
+interruption. It never automatically repeats a provider request. If the
+outcome remains unknown, retain the displayed key and reconcile it with the
+operator/provider before deciding whether to forget the local recovery record.
+Forgetting that record does not stop provider work or prevent charges.
+When an uncertain provider operation blocks deletion, a trusted operator must
+first reconcile its outcome with the provider and follow the upstream
+[resolution procedure](https://github.com/prclm/shape-journey/blob/main/docs/api.md#resolve-an-uncertain-provider-outcome).
+The UI does not automatically resolve the outcome or claim deletion succeeded.
+The previous design-chat interface and API have been removed. Its existing
+browser-local history is left untouched but is no longer displayed.
 
 ## Data flow
 

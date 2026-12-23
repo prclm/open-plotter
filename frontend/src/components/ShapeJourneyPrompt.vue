@@ -25,7 +25,7 @@ async function openJourney() {
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Shape Buddy · Preview</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">ShapeBuddy</p>
         <h2 id="create-design-title" class="mt-1 text-xl font-semibold">What would you like to create?</h2>
         <p class="mt-1 text-sm text-slate-400">Every great motif starts with an idea. Let's explore yours.</p>
       </div>
@@ -40,7 +40,7 @@ async function openJourney() {
         </button>
       </div>
     </form>
-    <p class="text-xs text-slate-400">Preview only: Shape Buddy is not connected yet. Your idea stays in this tab until it is reloaded.</p>
+    <p class="text-xs text-slate-400">Your idea stays in this tab until you start a design. A configured provider is required.</p>
   </section>
 </template>
 

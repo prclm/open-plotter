@@ -43,11 +43,11 @@ export const api = {
   preview: (id: number, p: Partial<ConvertParams>) => request<Preview>("POST", `/files/${id}/preview`, p),
 
   chatStatus: () => request<{ enabled: boolean }>("GET", "/chat/status"),
-  chatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/completions", { messages }),
   themeChatCompletion: (messages: ChatMessage[]) => request<{ content: string }>("POST", "/chat/theme-completions", { messages }),
 
   materials: () => request<Material[]>("GET", "/materials"),
   addMaterial: (m: Partial<Material>) => request<Material>("POST", "/materials", m),
+  updateMaterialColor: (id: number, color: string | null) => request<Material>("PATCH", `/materials/${id}`, { color }),
   deleteMaterial: (id: number) => request<void>("DELETE", `/materials/${id}`),
 
   queue: () => request<QueueState>("GET", "/jobs"),

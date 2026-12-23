@@ -22,6 +22,7 @@ const params = reactive<ConvertParams>({
 });
 
 const materialWidth = () => materials.value.find((m) => m.id === params.material_id)?.width_mm ?? null;
+const materialColor = () => materials.value.find((m) => m.id === params.material_id)?.color ?? null;
 
 async function load() { [files.value, materials.value] = await Promise.all([api.files(), api.materials()]); }
 
@@ -117,7 +118,7 @@ onMounted(() => load().then(loadJobSource).catch((x) => { err.value = (x as Erro
     <section class="card space-y-3 lg:col-span-2">
       <h2 class="font-semibold">{{ selected ? selected.name : "Select a file" }}</h2>
       <template v-if="selected">
-        <SvgPreview :preview="preview" :material-width-mm="materialWidth()" />
+        <SvgPreview :preview="preview" :material-width-mm="materialWidth()" :material-color="materialColor()" />
         <p v-if="preview" class="text-xs text-slate-400">{{ preview.width_mm.toFixed(1) }} x {{ preview.height_mm.toFixed(1) }} mm</p>
         <TransformForm :model-value="params" :materials="materials" />
         <div class="flex items-center gap-3">

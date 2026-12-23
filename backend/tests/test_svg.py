@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -36,10 +37,69 @@ def test_empty_svg_rejected():
         import_svg(b'<svg xmlns="http://www.w3.org/2000/svg"/>')
 
 
-def test_transformed_svg_rejected():
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><g transform="scale(2)"><path d="M0,0 L10,0"/></g></svg>'
-    with pytest.raises(ValueError, match="transforms are not supported"):
+def test_import_nested_svg_transforms_in_order():
+    svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+      <g transform="translate(0,100) scale(0.1,-0.1)">
+        <path transform="translate(20,30)" d="M0 0 L100 0 L100 50"/>
+      </g>
+    </svg>'''
+    result = import_svg(svg)
+    assert result.width_mm == pytest.approx(10)
+    assert result.height_mm == pytest.approx(5)
+    for point, expected in zip(result.paths[0], [(0, 5), (10, 5), (10, 0)]):
+        assert point == pytest.approx(expected)
+
+
+def test_transform_keeps_separate_shapes_in_relative_position():
+    svg = b'''<svg width="100mm" height="100mm" viewBox="0 0 100 100">
+      <path d="M0 0 L10 0"/>
+      <g transform="translate(30, 20)">
+        <path transform="rotate(90)" d="M0 0 L10 0"/>
+      </g>
+    </svg>'''
+    result = import_svg(svg)
+    assert result.width_mm == pytest.approx(30)
+    assert result.height_mm == pytest.approx(30)
+    assert result.paths[1][0] == pytest.approx((30, 20))
+    assert result.paths[1][-1] == pytest.approx((30, 30))
+
+
+@pytest.mark.parametrize("transform", [
+    "scale(2) rubbish", "scale(2,,3)", "scale(2),,translate(1)",
+    "scale(1e999)", "rotate(1,2)", "unknown(1)",
+])
+def test_invalid_svg_transforms_rejected(transform):
+    svg = f'<svg><path transform="{transform}" d="M0,0 L10,0"/></svg>'.encode()
+    with pytest.raises(ValueError, match="transform"):
         import_svg(svg)
+
+
+def test_nested_svg_viewport_with_transform_rejected():
+    svg = b'<svg><g transform="scale(2)"><svg viewBox="0 0 10 10"><path d="M0 0 L10 0"/></svg></g></svg>'
+    with pytest.raises(ValueError, match="nested SVG"):
+        import_svg(svg)
+
+
+@pytest.mark.parametrize("svg", [
+    b'<svg><path style="transform: scale(2)" d="M0 0 L10 0"/></svg>',
+    b'<svg><style>path { transform: scale(2) }</style><path d="M0 0 L10 0"/></svg>',
+    b'<svg preserveAspectRatio="none"><path transform="scale(2)" d="M0 0 L10 0"/></svg>',
+])
+def test_unsupported_transform_contexts_rejected(svg):
+    with pytest.raises(ValueError):
+        import_svg(svg)
+
+
+def test_scaled_curve_and_reflected_arc_are_flattened_after_transform():
+    svg = b'''<svg width="100mm" height="100mm" viewBox="0 0 100 100">
+      <g transform="translate(0,100) scale(2,-2)">
+        <path d="M0 0 C0 10 10 10 10 0"/>
+        <path d="M20 0 A10 10 0 0 1 40 0"/>
+      </g></svg>'''
+    result = import_svg(svg, tolerance_mm=0.2)
+    assert result.width_mm == pytest.approx(80)
+    assert result.height_mm == pytest.approx(35, abs=0.05)
+    assert len(result.paths[0]) > 100
 
 
 @pytest.mark.parametrize(
@@ -110,6 +170,39 @@ def test_upload_convert_flow(client):
     assert client.get(f"/api/v1/files/{f['id']}").status_code == 404
 
 
+def test_material_color_is_optional_editable_and_validated(client):
+    legacy = client.post("/api/v1/materials", json={"name": "legacy", "width_mm": 500})
+    assert legacy.status_code == 201
+    assert legacy.json()["color"] is None
+    mid = legacy.json()["id"]
+    updated = client.patch(f"/api/v1/materials/{mid}", json={"color": "#12aBcF"})
+    assert updated.status_code == 200
+    assert updated.json()["color"] == "#12aBcF"
+    assert client.get("/api/v1/materials").json()[0]["color"] == "#12aBcF"
+    assert client.patch(f"/api/v1/materials/{mid}", json={"color": "red"}).status_code == 422
+    assert client.patch(f"/api/v1/materials/{mid}", json={}).status_code == 422
+    assert client.post("/api/v1/materials", json={"name": "bad", "width_mm": 500, "color": "#fff"}).status_code == 422
+    assert client.patch(f"/api/v1/materials/{mid}", json={"color": None}).json()["color"] is None
+    assert client.patch("/api/v1/materials/9999", json={"color": "#000000"}).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_existing_material_database_is_migrated_without_changing_profiles(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    with sqlite3.connect(path) as conn:
+        conn.execute("""CREATE TABLE materials (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
+            width_mm REAL NOT NULL, speed INTEGER, force INTEGER,
+            blade_offset_mm REAL NOT NULL DEFAULT 0, overcut_mm REAL NOT NULL DEFAULT 0)""")
+        conn.execute("INSERT INTO materials(name,width_mm,speed) VALUES('legacy',500,23)")
+    db = Database(str(path))
+    assert (await db.get_material(1))["color"] is None
+    assert (await db.get_material(1))["speed"] == 23
+    await db.set_material_color(1, "#abcdef")
+    reopened = Database(str(path))
+    assert (await reopened.get_material(1))["color"] == "#abcdef"
+
+
 def test_paste_svg_code_flow(client):
     r = client.post("/api/v1/files/code", json={"name": "pasted.svg", "svg": SVG.decode()})
     assert r.status_code == 201
@@ -117,6 +210,21 @@ def test_paste_svg_code_flow(client):
     assert f["name"] == "pasted.svg"
     assert Path(f["path"]).read_bytes() == SVG
     assert client.post(f"/api/v1/files/{f['id']}/preview", json={}).status_code == 200
+
+
+def test_potrace_style_svg_preview_and_save(client):
+    svg = '''<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="100mm"
+      viewBox="0 0 1254 1254" preserveAspectRatio="xMidYMid meet">
+      <g transform="translate(0,1254) scale(0.1,-0.1)">
+        <path d="M1000 1000 L3000 1000 L3000 2000 Z"/>
+      </g></svg>'''
+    preview = client.post("/api/v1/files/preview-code", json={"svg": svg})
+    assert preview.status_code == 200
+    assert preview.json()["width_mm"] == pytest.approx(200 / 12.54)
+    assert preview.json()["height_mm"] == pytest.approx(100 / 12.54)
+    saved = client.post("/api/v1/files/code", json={"name": "shape.svg", "svg": svg})
+    assert saved.status_code == 201
+    assert client.post(f"/api/v1/files/{saved.json()['id']}/preview", json={}).json() == preview.json()
 
 
 def test_invalid_or_oversized_pasted_svg(client):

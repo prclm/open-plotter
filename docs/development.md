@@ -92,3 +92,38 @@ currently no frontend `test` package script or repository CI workflow. A
 future CI gate should run backend tests, frontend tests, typecheck and build,
 without connected hardware. Check available tooling before introducing a
 workflow or new dependencies.
+
+## Local ShapeBuddy development
+
+`mise run install` installs the backend and frontend dependencies, clones the
+[ShapeBuddy source repository](https://github.com/prclm/shape-journey) into
+`../shape-journey` if absent, and builds its API image. An existing checkout
+is used as-is and is not updated. Set `SHAPEBUDDY_SOURCE_DIR` to use another
+checkout. `mise run shape-buddy-install` runs only the ShapeBuddy installation.
+
+`mise run backend-dev` also runs `shape-buddy-run`, which builds the image if
+necessary, starts the service with Docker Compose and waits for its health
+endpoint. It configures the local backend to use ShapeBuddy at
+`http://127.0.0.1:18001`, or the port in `SHAPEBUDDY_HOST_PORT`. Docker,
+Compose, network access for the initial
+checkout/build and the four `SHAPEBUDDY_AI_*` settings described in
+[deployment.md](deployment.md#optional-shape-buddy-provider) are required.
+Set the provider variables using Codespaces secrets or another secret manager;
+`mise.toml` does not set them. A failed service start prevents the backend task from
+starting; for backend development without ShapeBuddy, start uvicorn directly
+without setting the motif provider.
+
+The Compose profile publishes the unauthenticated service on loopback,
+accessible to local users and processes. Do not expose the
+service publicly. The configured AI provider must be reachable from the
+container; actual refinement or generation requests can incur charges.
+After changing provider settings, rerun `mise run shape-buddy-run` to
+recreate the service if necessary. Stop it without deleting persisted data:
+
+```sh
+mise exec -- docker compose --profile shapebuddy stop shapebuddy
+```
+
+If another service owns the configured port, stop that service or select
+another port before starting ShapeBuddy. Do not remove a volume if its
+persisted sessions must be kept.

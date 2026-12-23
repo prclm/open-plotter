@@ -19,7 +19,7 @@ test("dashboard retains active job controls without manual controls", async () =
       cancel: () => { throw new Error("unexpected command"); },
     } },
     "../components/DashboardWidget.vue": widget,
-    "../components/ShapeJourneyPrompt.vue": { render: () => vue.h("div", "Shape Buddy") },
+    "../components/ShapeJourneyPrompt.vue": { render: () => vue.h("div", "ShapeBuddy") },
     "../components/ProgressBar.vue": { render: () => vue.h("div") },
     "../components/StatusBadge.vue": { render: () => vue.h("span") },
     "../stores/plotter": { usePlotterStore: () => store },
@@ -34,7 +34,7 @@ test("dashboard retains active job controls without manual controls", async () =
   const render = () => renderToString(vue.createSSRApp(module.exports.default));
 
   const idle = await render();
-  assert.match(idle, /Shape Buddy/);
+  assert.match(idle, /ShapeBuddy/);
   assert.doesNotMatch(idle, /Manual controls|>Pause<|>Resume<|>Stop</);
 
   store.queue.active = { name: "Test", state: "running", progress: 0, total: 1 };

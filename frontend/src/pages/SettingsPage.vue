@@ -9,7 +9,9 @@ const store = usePlotterStore();
 const apiKey = ref(getApiKey());
 const materials = ref<Material[]>([]);
 const hooks = ref<Webhook[]>([]);
-const mat = reactive({ name: "", width_mm: 500, speed: 30, force: 100, overcut_mm: 0 });
+const mat = reactive<{ name: string; width_mm: number; speed: number; force: number; overcut_mm: number; color: string | null }>(
+  { name: "", width_mm: 500, speed: 30, force: 100, overcut_mm: 0, color: null },
+);
 const hook = reactive({ url: "", events: "job.done,job.failed", secret: "" });
 const err = ref("");
 
@@ -38,9 +40,17 @@ onMounted(load);
     <section class="card space-y-3">
       <h2 class="font-semibold">Materials</h2>
       <ul class="text-sm">
-        <li v-for="m in materials" :key="m.id" class="flex justify-between border-t border-slate-700 py-1">
+        <li v-for="m in materials" :key="m.id" class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 py-1">
           <span>{{ m.name }} - {{ m.width_mm }} mm, speed {{ m.speed ?? "-" }}, force {{ m.force ?? "-" }}</span>
-          <button class="text-rose-400" @click="guard(() => api.deleteMaterial(m.id))">Delete</button>
+          <div class="flex items-center gap-2">
+            <label v-if="m.color">Color
+              <input type="color" :value="m.color" :aria-label="`Color for ${m.name}`"
+                     @change="guard(() => api.updateMaterialColor(m.id, ($event.target as HTMLInputElement).value))" />
+            </label>
+            <button v-if="m.color" type="button" class="btn btn-ghost" :aria-label="`Clear color for ${m.name}`" @click="guard(() => api.updateMaterialColor(m.id, null))">Clear color</button>
+            <button v-else type="button" class="btn btn-ghost" :aria-label="`Set color for ${m.name}`" @click="guard(() => api.updateMaterialColor(m.id, '#000000'))">Set color</button>
+            <button type="button" class="text-rose-400" @click="guard(() => api.deleteMaterial(m.id))">Delete</button>
+          </div>
         </li>
       </ul>
       <form class="flex flex-wrap items-end gap-2 text-sm" @submit.prevent="guard(() => api.addMaterial({ ...mat }))">
@@ -48,6 +58,8 @@ onMounted(load);
         <label>Width mm<input v-model.number="mat.width_mm" type="number" min="1" class="input ml-1 w-20" /></label>
         <label>Speed<input v-model.number="mat.speed" type="number" min="1" max="80" class="input ml-1 w-16" /></label>
         <label>Force<input v-model.number="mat.force" type="number" min="0" max="500" class="input ml-1 w-16" /></label>
+        <label class="flex items-center gap-1"><input type="checkbox" :checked="mat.color !== null" @change="mat.color = ($event.target as HTMLInputElement).checked ? '#000000' : null" /> Set color</label>
+        <label v-if="mat.color !== null">Color <input v-model="mat.color" type="color" /></label>
         <button class="btn">Add</button>
       </form>
     </section>

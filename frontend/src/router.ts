@@ -8,7 +8,7 @@ import SettingsPage from "./pages/SettingsPage.vue";
 
 export const routes = [
   { path: "/", name: "Dashboard", component: DashboardPage },
-  { path: "/shape-journey", name: "Shape Buddy", component: ShapeJourneyPage },
+  { path: "/shape-journey", name: "ShapeBuddy", component: ShapeJourneyPage },
   { path: "/jobs", name: "Jobs", component: JobsPage },
   { path: "/files", name: "Files", component: FilesPage },
   { path: "/manual", name: "Manual Control", component: ManualControlPage },

@@ -34,7 +34,7 @@ const visible = ref(false);
         <p class="mt-1">A playful sitting fox</p>
       </div>
       <div class="space-y-2 text-sm">
-        <p class="font-semibold">Shape Buddy <span class="font-normal text-slate-400">· example</span></p>
+        <p class="font-semibold">ShapeBuddy <span class="font-normal text-slate-400">· example</span></p>
         <p>Here are three directions to explore. Compare the image, mask and cut paths for each candidate, then save any you like individually.</p>
       </div>
       <div class="grid gap-3 md:grid-cols-3">

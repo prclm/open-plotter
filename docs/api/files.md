@@ -11,6 +11,7 @@
 | POST | `/api/v1/files/{id}/preview` | Transformed polylines in mm for rendering |
 | POST | `/api/v1/files/{id}/convert` | Generate device commands (does not send anything) |
 | GET/POST | `/api/v1/materials` | List / create material profiles |
+| PATCH | `/api/v1/materials/{id}` | Set or clear a material's preview color |
 | DELETE | `/api/v1/materials/{id}` | Delete a material |
 
 ## Transform / convert parameters (`preview`, `convert`)
@@ -36,29 +37,31 @@
 
 Errors: `404` unknown file/material, `413` uploaded or pasted SVG too large, `422` invalid SVG or design wider than the material.
 
-## Optional AI chat
+## Optional AI theme chat
 
 `GET /api/v1/chat/status` returns `{"enabled": true}` when configured.
-`POST /api/v1/chat/completions` accepts
-`{"messages": [{"role": "user", "content": "Draw a flower"}]}` and returns
-`{"content": "..."}`. Roles are `user` or `assistant`; the server supplies the
-system prompt and calls the configured provider. These endpoints use the same
-API-key authentication as the other `/api/v1` routes. See
-[deployment.md](../deployment.md#optional-ai-chat) for configuration and privacy.
-Requests are limited to 20 messages, 8,000 UTF-8 bytes per message and 64,000
-bytes total; the chat request body is limited to 128 KiB. The provider is asked
-for at most 2,048 output tokens; its response is limited to 256 KiB and the
-returned message to 8,000 UTF-8 bytes. Requests time out after 30 seconds. The
-dashboard sends the most recent history that fits these limits.
-
-`POST /api/v1/chat/theme-completions` accepts the same message format and
-limits, but uses the separate theme system prompt. It returns `{"content":
+`POST /api/v1/chat/theme-completions` accepts
+`{"messages": [{"role": "user", "content": "Suggest a theme"}]}`.
+Roles are `user` or `assistant`; the server supplies the theme system prompt.
+Requests are limited to 20 messages, 8,000 UTF-8 bytes per message, 64,000
+bytes total and a 128 KiB body. Provider responses are limited to 256 KiB,
+messages to 8,000 UTF-8 bytes, and requests time out after 30 seconds.
+The endpoint returns `{"content":
 "..."}` containing a JSON object of approved CSS variables and hex colors.
 Malformed or invalid provider output is rejected with `502`. This endpoint
-does not write or modify server themes.
+does not write or modify server themes. See
+[deployment.md](../deployment.md#optional-ai-theme-chat) for configuration.
+
+The legacy `POST /api/v1/chat/completions` design-chat endpoint was removed;
+clients must migrate to the optional motif provider or the manual SVG workflow.
 
 ## Material profile
 
 ```json
-{"name": "Vinyl 500", "width_mm": 500, "speed": 30, "force": 120, "blade_offset_mm": 0.25, "overcut_mm": 0.5}
+{"name": "Vinyl 500", "width_mm": 500, "speed": 30, "force": 120, "blade_offset_mm": 0.25, "overcut_mm": 0.5, "color": "#336699"}
 ```
+
+`color` is optional and nullable; existing profiles remain uncolored. It must
+be a six-digit RGB hex value (`#RRGGBB`). Use `PATCH /materials/{id}` with
+`{"color": "#336699"}` or `{"color": null}` to change or clear it.
+Color affects previews only, not conversion, jobs or the stored SVG.
