@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     ai_model: str | None = None
     ai_system_prompt: str = DEFAULT_AI_SYSTEM_PROMPT
     ai_theme_system_prompt: str = DEFAULT_AI_THEME_SYSTEM_PROMPT
+    app_name: str = "Kutsail"
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

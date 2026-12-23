@@ -7,6 +7,9 @@ const KEY_STORAGE = "kutsail.apiKey";
 export const getApiKey = () => { try { return localStorage.getItem(KEY_STORAGE) ?? ""; } catch { return ""; } };
 export const setApiKey = (k: string) => localStorage.setItem(KEY_STORAGE, k);
 
+export const getAppName = () => { try { return localStorage.getItem("kutsail.appName") ?? "Kutsail"; } catch { return "Kutsail"; } };
+export const setAppName = (name: string) => localStorage.setItem("kutsail.appName", name);
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -65,4 +68,7 @@ export const api = {
   webhooks: () => request<Webhook[]>("GET", "/webhooks"),
   addWebhook: (url: string, events: string, secret?: string) => request<{ id: number }>("POST", "/webhooks", { url, events, secret: secret || null }),
   deleteWebhook: (id: number) => request<void>("DELETE", `/webhooks/${id}`),
+
+  app_name: () => request<{ app_name: string }>("GET", "/app-name"),
+  setAppName: (name: string) => request<{ app_name: string }>("POST", "/app-name", { app_name: name }),
 };
