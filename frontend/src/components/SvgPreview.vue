@@ -2,7 +2,11 @@
 import { computed } from "vue";
 import type { Preview } from "../api/types";
 
-const props = defineProps<{ preview: Preview | null; materialWidthMm?: number | null }>();
+const props = withDefaults(defineProps<{
+  preview: Preview | null;
+  materialWidthMm?: number | null;
+  stroke?: string;
+}>(), { stroke: "#0f172a" });
 
 // plotter Y points up, SVG Y points down
 const view = computed(() => {
@@ -21,6 +25,6 @@ const d = computed(() => {
 <template>
   <svg :viewBox="`0 0 ${view.w} ${view.h}`" class="h-72 w-full rounded border border-slate-700 bg-white" preserveAspectRatio="xMinYMin meet">
     <rect v-if="materialWidthMm" :width="materialWidthMm" :height="view.h" fill="#e2e8f0" />
-    <path :d="d" fill="none" stroke="#0f172a" :stroke-width="view.w / 400" />
+    <path :d="d" fill="none" :stroke="stroke" :stroke-width="view.w / 400" />
   </svg>
 </template>
