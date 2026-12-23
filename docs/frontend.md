@@ -19,7 +19,7 @@ Set `KUTTER_BACKEND=http://host:port` to proxy to another backend. If the backen
 ```
 src/
   main.ts, App.vue           # app shell: nav, backend status, error banner
-  router.ts                  # 5 routes
+  router.ts                  # routes and main navigation
   api/
     client.ts                # typed fetch wrapper (adds X-API-Key), one method per endpoint
     types.ts                 # TypeScript mirrors of the API models
@@ -28,7 +28,8 @@ src/
   composables/
     useWebSocket.ts          # auto-reconnecting /ws client
   pages/
-    DashboardPage.vue        # widgets + pause/resume/cancel
+    DashboardPage.vue        # widgets, job controls, motif idea input
+    ShapeJourneyPage.vue     # Shape Buddy preview and previous AI design chat
     JobsPage.vue             # queue, history, replot
     FilesPage.vue            # upload or paste SVG, preview, transform, plot
     ManualControlPage.vue    # connection, terminal, command presets
@@ -43,7 +44,8 @@ src/
 
 | Page | Content |
 |---|---|
-| Dashboard | Plotter status and jobs, manual controls, optional locally persisted AI chat with SVG preview and explicit save |
+| Dashboard | Plotter status and jobs, active job controls, motif idea input |
+| Shape Buddy | UI preview with an optional illustrative example; the service is not connected. The previous locally persisted AI design chat remains accessible separately. |
 | Jobs | Active/queued jobs (remove queued), history, replot last, pause/resume/cancel |
 | Files | SVG upload or pasted code, live preview on a material-width backdrop, scale/rotate/mirror/offset/speed/force/overcut/material, plot |
 | Manual Control | Port selection, connect/disconnect, HPGL terminal (TX blue, RX green), raw command input with history (up/down), presets |
@@ -71,13 +73,22 @@ Server theme format and the variable allowlist are documented in
 [deployment.md](deployment.md#server-themes).
 
 The optional AI theme chat under Appearance generates color drafts using the
-same configured provider as the dashboard chat. Preview a response to see it
+same configured provider as the previous AI design chat. Preview a response to see it
 over the selected theme and current overrides; accept the preview explicitly to
 save it as local overrides. Discarding the preview, leaving Settings, or
 reloading restores the previously applied theme. Clear chat removes the
 separately stored local conversation without changing an accepted theme.
 Messages are sent to the configured provider, so do not include sensitive data.
 Server themes are never overwritten.
+
+The Shape Buddy interface is a preview, not a connected Shape Journey service.
+An idea entered on Dashboard is held in memory and passed to the Shape Buddy
+page without being included in the URL or sent to a provider. It is lost on
+reload. The optional example uses placeholder drawings and findings; selecting
+an example's save form or editing its suggested name does not save a file or
+start a job.
+The previous AI design chat and its local history remain available on the Shape
+Buddy page; its existing preview and explicit save behavior is unchanged.
 
 ## Data flow
 

@@ -9,10 +9,15 @@ SVG upload ─▶ import_svg ─▶ apply_transform ─▶ apply_overcut ─▶ 
 
 ## Steps
 
-The optional dashboard AI chat can generate SVG for this workflow. Its preview
+The previous optional AI design chat, accessible on the Shape Buddy page,
+can generate SVG for this workflow. Its preview
 uses the same importer and geometry transformation as file previews without
 saving anything. Use the explicit save action to add a generated design to
 Files, then review and configure it before plotting.
+
+The new Shape Buddy interface is currently an illustrative UI preview. It
+does not connect to Shape Journey, generate or save designs, or start jobs.
+Uploaded and pasted SVG files remain available independently.
 
 1. **Import** (`kutter/svg_importer.py`): `svgpathtools` parses all paths; curves are flattened to polylines using `tolerance_mm` (default 0.2 mm). SVG user units are converted to millimetres at 96 dpi, scaled to the physical root dimensions when a `viewBox` and absolute dimensions are provided. Geometry is moved so its bounding box starts at (0, 0).
 2. **Transform**: scale → mirror → rotate (about the design centre) → flip Y (SVG is y-down, plotter y-up) → normalise to the origin → add offsets.

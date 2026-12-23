@@ -123,15 +123,20 @@ Do not infer physical position or completed cutting from these states.
 
 **Risk:** high. **Smoke:** no. **Environment:** no hardware for UI checks;
 simulated device for command effects. **Automated relation:**
-`backend/tests/test_api_serial.py` and `backend/tests/test_jobs.py`.
+`backend/tests/test_api_serial.py`, `backend/tests/test_jobs.py` and
+`frontend/tests/dashboard-controls.test.mjs`.
 
-1. With the device disconnected, inspect the enabled states of jog, knife,
-   home and pressure-test controls. Focus a text input and press arrow keys.
+1. On the Manual Control page with the device disconnected, inspect the enabled
+   states of jog, knife, home and pressure-test controls. Focus a text input and
+   press arrow keys.
 2. Connect a fake device, enter invalid jog step, speed and force values and
    attempt the corresponding actions. With a simulated active job, inspect
    which controls are disabled.
 3. Using the fake transport's captured output, exercise one valid jog and
-   compare it with the requested direction and step.
+   compare it with the requested direction and step. Open Dashboard and confirm
+   that manual controls are absent and arrow keys do not send jog commands.
+   With a simulated active job, check that its pause/resume and stop actions
+   remain available on Dashboard.
 
 **Expected:** Disconnected/busy restrictions are visible where implemented,
 typing in an input does not jog, invalid values produce understandable errors
@@ -180,15 +185,24 @@ or a consented test provider with synthetic prompts.
 **Automated relation:** `backend/tests/test_chat_preview.py` and
 `frontend/tests/chat*.test.mjs`.
 
-1. With the provider unconfigured, open the chat and observe its availability.
-   If a test provider is configured, read the disclosure before submitting
-   synthetic content; request an SVG and preview it.
-2. Leave without saving, then repeat and use the explicit save action. Test a
+1. Enter a synthetic idea on Dashboard and open Shape Buddy. Check that the
+   idea is carried over, the service is clearly identified as not connected,
+   and reloading loses the in-memory idea without sending it.
+2. Open the illustrative example, switch candidate views, open and cancel
+   individual save forms, and expand their findings. Confirm that example
+   saving is disabled and no files or jobs are created.
+3. Open the previous AI design chat on Shape Buddy. With the provider
+   unconfigured, observe its availability. If a consented test provider is
+   configured, read the disclosure, submit synthetic content and preview an SVG.
+4. Leave without saving, then repeat and use the explicit save action. Test a
    provider error or unavailable provider where feasible.
 
-**Expected:** Availability and failures are understandable; preview alone
-does not save a file or start a job. Saving is explicit. No secret or private
-content is sent to a provider. The manual SVG workflow remains available.
+**Expected:** The illustrative interface is distinguishable from a real
+generation; idea handoff, individual save forms, view switching and on-demand
+findings work without saving or starting a job. Previous chat availability and
+failures are understandable; its preview alone does not save a file or start a
+job. Saving is explicit. No secret or private content is sent to a provider.
+The manual SVG workflow remains available.
 
 ### MAN-INTEGRATION-01 — notifications and API errors
 
