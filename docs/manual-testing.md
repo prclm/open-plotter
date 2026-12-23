@@ -71,7 +71,11 @@ recovers without claiming a device is connected.
 2. Apply scale, rotation, mirroring and offsets one at a time; compare preview
    orientation and displayed size with the expected geometry. Select or add
    a material narrower than the transformed design.
-3. Try malformed SVG, then delete a disposable test file.
+3. Paste an asymmetric SVG with nested `translate` and negative `scale`
+   attributes and known millimetre dimensions; compare the preview's
+   orientation and size with its expected geometry. Try an SVG with a CSS
+   transform and verify it is rejected.
+4. Try malformed SVG, then delete a disposable test file.
 
 **Expected:** A valid file and transformed preview are displayed; changes
 match the settings and an out-of-bounds design produces an understandable
@@ -123,15 +127,20 @@ Do not infer physical position or completed cutting from these states.
 
 **Risk:** high. **Smoke:** no. **Environment:** no hardware for UI checks;
 simulated device for command effects. **Automated relation:**
-`backend/tests/test_api_serial.py` and `backend/tests/test_jobs.py`.
+`backend/tests/test_api_serial.py`, `backend/tests/test_jobs.py` and
+`frontend/tests/dashboard-controls.test.mjs`.
 
-1. With the device disconnected, inspect the enabled states of jog, knife,
-   home and pressure-test controls. Focus a text input and press arrow keys.
+1. On the Manual Control page with the device disconnected, inspect the enabled
+   states of jog, knife, home and pressure-test controls. Focus a text input and
+   press arrow keys.
 2. Connect a fake device, enter invalid jog step, speed and force values and
    attempt the corresponding actions. With a simulated active job, inspect
    which controls are disabled.
 3. Using the fake transport's captured output, exercise one valid jog and
-   compare it with the requested direction and step.
+   compare it with the requested direction and step. Open Dashboard and confirm
+   that manual controls are absent and arrow keys do not send jog commands.
+   With a simulated active job, check that its pause/resume and stop actions
+   remain available on Dashboard.
 
 **Expected:** Disconnected/busy restrictions are visible where implemented,
 typing in an input does not jog, invalid values produce understandable errors
@@ -176,19 +185,64 @@ use a production theme directory.
 ### MAN-AI-01 — optional AI workflow
 
 **Risk:** medium. **Smoke:** no. **Environment:** no hardware; disabled AI
-or a consented test provider with synthetic prompts.
-**Automated relation:** `backend/tests/test_chat_preview.py` and
-`frontend/tests/chat*.test.mjs`.
+or an isolated fake motif service and fake provider with synthetic prompts.
+**Automated relation:** `backend/tests/test_motifs.py`,
+`backend/tests/test_chat_preview.py` and `frontend/tests/shape-journey.test.mjs`.
 
-1. With the provider unconfigured, open the chat and observe its availability.
-   If a test provider is configured, read the disclosure before submitting
-   synthetic content; request an SVG and preview it.
-2. Leave without saving, then repeat and use the explicit save action. Test a
+1. Enter a synthetic idea on Dashboard and open ShapeBuddy. Check that the
+   idea is carried over. With the service disabled, check its status and that
+   reloading loses the in-memory idea without sending it.
+2. With the fake service, create and refine a brief, approve its exact
+   revision, and generate multiple candidates. Change the brief and confirm
+   it requires a new approval while old results remain associated with their
+   original revision. Switch between filled SVG and cut paths; inspect a shape
+   with an interior cutout in both views. After questions and after generation,
+   edit features, pose and style directly; approve the new revision without
+   further questions and confirm prior generations keep their original brief.
+   Select a material color and a custom
+   color; confirm the design changes color but the SVG and cut paths do not.
+   Expand findings to inspect the original image, mask and diagnostic image.
+   Open the filled, cut-path and diagnostic views full-screen; zoom, scroll,
+   drag in both directions with mouse and touch, scroll using arrow keys, reset
+   to fit and close with Escape and keyboard. Verify the dialog reaches all
+   edges of the browser viewport.
+3. Reprocess one candidate, review its run and the real Open Plotter cut-path
+   preview, then explicitly save one candidate with an edited name. Confirm
+   no other candidate is saved and no job is created.
+4. Simulate a lost response and reload. Confirm the saved request key is
+   looked up, no provider request is repeated, unknown outcomes and
+   cancellation requests are clear, and storage failure prevents a new
+   request. Check the warning above the workflow and the collapsed request
+   details at the bottom. Request deletion of a disposable session with an uncertain
+   operation. Confirm it remains read-only and its deletion remains tracked,
+   while another design can be started without repeating the old request.
+   Reconcile the uncertain outcome only with independent provider evidence,
+   then check the deletion outcome.
+5. Leave without saving, then repeat and use the explicit save action. Test a
    provider error or unavailable provider where feasible.
 
-**Expected:** Availability and failures are understandable; preview alone
-does not save a file or start a job. Saving is explicit. No secret or private
-content is sent to a provider. The manual SVG workflow remains available.
+**Expected:** Idea handoff, explicit approval, individual saving, view
+switching, on-demand findings and recovery work without starting a job.
+Cancellation is not presented as confirmed until the service confirms it.
+No secret or private content is sent to a provider. The manual SVG workflow
+remains available.
+
+### MAN-MATERIAL-01 — material colors
+
+**Risk:** low. **Smoke:** no. **Environment:** no hardware; a disposable test
+database with an existing colorless material and a sample SVG.
+**Automated relation:** `backend/tests/test_svg.py` and
+`frontend/tests/shape-journey.test.mjs`.
+
+1. In Settings, set, change and clear the existing material's color. Create
+   another material with a color and reload.
+2. Select the colored material in Files and inspect the cut-path preview with
+   both light and dark colors.
+3. In ShapeBuddy, select the material and then a custom color for a candidate.
+
+**Expected:** Colors persist when saved, legacy materials remain valid without
+a color, and preview paths remain visible. Color changes only the display, not
+the SVG, conversion parameters, jobs or any device behavior.
 
 ### MAN-INTEGRATION-01 — notifications and API errors
 

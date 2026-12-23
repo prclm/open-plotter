@@ -45,11 +45,6 @@ async def status(request: Request) -> dict:
     return {"enabled": enabled(request.app.state.settings)}
 
 
-@router.post("/completions")
-async def completions(payload: CompletionIn, request: Request) -> dict:
-    return {"content": await complete(payload, request, request.app.state.settings.ai_system_prompt)}
-
-
 @router.post("/theme-completions")
 async def theme_completions(payload: CompletionIn, request: Request) -> dict:
     content = await complete(payload, request, request.app.state.settings.ai_theme_system_prompt)

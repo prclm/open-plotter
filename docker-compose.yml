@@ -21,6 +21,9 @@ services:
       - "${KUTTER_SERIAL_DEVICE:-/dev/ttyUSB0}:/dev/ttyUSB0"
     expose:
       - "8000"
+    networks:
+      - default
+      - shapebuddy-private
 
   frontend:
     build:
@@ -32,5 +35,41 @@ services:
     ports:
       - "${KUTTER_HTTP_PORT:-8080}:80"
 
+  shapebuddy:
+    profiles:
+      - shapebuddy
+    build:
+      context: "${SHAPEBUDDY_SOURCE_DIR:-../shape-journey}"
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${LITELLM_BASE_URL:?Set SHAPEBUDDY_AI_BASE_URL}"
+        : "$${LITELLM_API_KEY:?Set SHAPEBUDDY_AI_API_KEY}"
+        : "$${LITELLM_IMAGE_MODEL:?Set SHAPEBUDDY_AI_MODEL_IMAGE}"
+        : "$${LITELLM_REFINEMENT_MODEL:?Set SHAPEBUDDY_AI_MODEL_REFINE}"
+        exec plotter-svg serve --host 0.0.0.0 --port 8000
+    environment:
+      SHAPEJOURNEY_DATA_DIR: /var/lib/shapejourney
+      LITELLM_BASE_URL: "${SHAPEBUDDY_AI_BASE_URL:-}"
+      LITELLM_API_KEY: "${SHAPEBUDDY_AI_API_KEY:-}"
+      LITELLM_IMAGE_MODEL: "${SHAPEBUDDY_AI_MODEL_IMAGE:-}"
+      LITELLM_REFINEMENT_MODEL: "${SHAPEBUDDY_AI_MODEL_REFINE:-}"
+    volumes:
+      - shapebuddy-data:/var/lib/shapejourney
+    ports:
+      - "127.0.0.1:${SHAPEBUDDY_HOST_PORT:-18001}:8000"
+    networks:
+      - shapebuddy-private
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   kutter-data:
+  shapebuddy-data:
+
+networks:
+  shapebuddy-private:

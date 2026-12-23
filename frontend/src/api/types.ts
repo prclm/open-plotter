@@ -36,6 +36,7 @@ export interface FileRecord { id: number; name: string; width_mm: number; height
 export interface Material {
   id: number; name: string; width_mm: number;
   speed: number | null; force: number | null; blade_offset_mm: number; overcut_mm: number;
+  color: string | null;
 }
 
 export interface ConvertParams {

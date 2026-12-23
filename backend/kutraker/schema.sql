@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS materials (
   name TEXT NOT NULL UNIQUE,
   width_mm REAL NOT NULL,
   speed INTEGER, force INTEGER,
-  blade_offset_mm REAL NOT NULL DEFAULT 0, overcut_mm REAL NOT NULL DEFAULT 0
+  blade_offset_mm REAL NOT NULL DEFAULT 0, overcut_mm REAL NOT NULL DEFAULT 0,
+  color TEXT
 );
 CREATE TABLE IF NOT EXISTS webhooks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

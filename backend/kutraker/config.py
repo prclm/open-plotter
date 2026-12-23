@@ -1,13 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-DEFAULT_AI_SYSTEM_PROMPT = (
-    "You help design SVG artwork for a cutting plotter. Produce simple, drawable "
-    "SVG paths with physical dimensions and a viewBox. Use outlines rather than "
-    "filled areas, avoid transforms, text, and embedded images, and keep geometry "
-    "within the requested dimensions. Explain briefly when useful."
-)
-
 DEFAULT_AI_THEME_SYSTEM_PROMPT = (
     "Create a color theme for an application. Return only a non-empty JSON object "
     "mapping these CSS variables to hex colors (#RGB, #RGBA, #RRGGBB, or #RRGGBBAA): "
@@ -30,8 +23,10 @@ class Settings(BaseSettings):
     ai_base_url: str | None = None
     ai_api_key: str | None = None
     ai_model: str | None = None
-    ai_system_prompt: str = DEFAULT_AI_SYSTEM_PROMPT
+    ai_system_prompt: str | None = None  # Deprecated and ignored; retained for existing .env files.
     ai_theme_system_prompt: str = DEFAULT_AI_THEME_SYSTEM_PROMPT
+    motif_provider: str | None = None
+    shape_journey_url: str | None = None
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

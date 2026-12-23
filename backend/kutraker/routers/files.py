@@ -50,6 +50,11 @@ class MaterialIn(BaseModel):
     force: int | None = Field(None, ge=0, le=500)
     blade_offset_mm: float = Field(0.0, ge=0)
     overcut_mm: float = Field(0.0, ge=0, le=10)
+    color: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class MaterialColorIn(BaseModel):
+    color: str | None = Field(pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 async def prepare_conversion(request: Request, fid: int, p: ConvertParams):
@@ -171,6 +176,14 @@ async def add_material(m: MaterialIn, request: Request) -> dict:
         return await request.app.state.ctx.db.add_material(m.model_dump())
     except Exception as e:
         raise HTTPException(409, f"cannot create material: {e}") from e
+
+
+@router.patch("/materials/{mid}")
+async def update_material_color(mid: int, payload: MaterialColorIn, request: Request) -> dict:
+    material = await request.app.state.ctx.db.set_material_color(mid, payload.color)
+    if not material:
+        raise HTTPException(404, "material not found")
+    return material
 
 
 @router.delete("/materials/{mid}", status_code=204)

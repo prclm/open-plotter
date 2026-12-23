@@ -20,13 +20,18 @@ class Database:
         self._conn.row_factory = sqlite3.Row
         self._lock = threading.Lock()
         self._conn.executescript(pkg_files("kutraker").joinpath("schema.sql").read_text())
+        with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(materials)")}
+            if "color" not in columns:
+                self._conn.execute("ALTER TABLE materials ADD COLUMN color TEXT")
 
     async def run(self, sql: str, args: tuple = ()) -> tuple[list[dict], int | None]:
         def go():
             with self._lock:
                 cur = self._conn.execute(sql, args)
-                self._conn.commit()
                 rows = [dict(r) for r in cur.fetchall()] if cur.description else []
+                self._conn.commit()
                 return rows, cur.lastrowid
         return await asyncio.to_thread(go)
 
@@ -74,10 +79,14 @@ class Database:
 
     async def add_material(self, m: dict) -> dict:
         _, mid = await self.run(
-            "INSERT INTO materials(name,width_mm,speed,force,blade_offset_mm,overcut_mm) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO materials(name,width_mm,speed,force,blade_offset_mm,overcut_mm,color) VALUES(?,?,?,?,?,?,?)",
             (m["name"], m["width_mm"], m.get("speed"), m.get("force"),
-             m.get("blade_offset_mm", 0), m.get("overcut_mm", 0)))
+             m.get("blade_offset_mm", 0), m.get("overcut_mm", 0), m.get("color")))
         return await self.get_material(mid)  # type: ignore[return-value]
+
+    async def set_material_color(self, mid: int, color: str | None) -> dict | None:
+        rows, _ = await self.run("UPDATE materials SET color=? WHERE id=? RETURNING *", (color, mid))
+        return rows[0] if rows else None
 
     async def delete_material(self, mid: int) -> None:
         await self.run("DELETE FROM materials WHERE id=?", (mid,))

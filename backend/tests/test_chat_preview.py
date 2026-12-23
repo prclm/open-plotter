@@ -10,7 +10,7 @@ from kutraker.main import create_app
 from kutraker.routers import chat
 from kutraker.routers.limited import CHAT_REQUEST_BYTES
 
-CHAT = "/api/v1/chat/completions"
+CHAT = "/api/v1/chat/theme-completions"
 PREVIEW = "/api/v1/files/preview-code"
 SVG = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0,0 L50,25 L100,0"/></svg>'
 MESSAGES = [{"role": "user", "content": "Draw a triangle"}]
@@ -21,7 +21,7 @@ def client(tmp_path):
     settings = Settings(
         db_path=":memory:", upload_dir=str(tmp_path / "uploads"), api_key="local-key",
         ai_base_url="https://provider.test/v1/", ai_api_key="upstream-key", ai_model="test-model",
-        ai_system_prompt="Plotter instructions",
+        ai_system_prompt="Ignored legacy prompt",
         ai_theme_system_prompt="Theme instructions",
     )
     with TestClient(create_app(settings), headers={"X-API-Key": "local-key"}) as c:
@@ -60,22 +60,8 @@ def test_status_configuration_and_authentication(client):
         setattr(settings, field, old)
 
 
-def test_completion_sends_server_prompt_and_returns_only_content(client, monkeypatch):
-    def handler(request):
-        assert str(request.url) == "https://provider.test/v1/chat/completions"
-        assert request.headers["authorization"] == "Bearer " + client.app.state.settings.ai_api_key
-        assert json.loads(request.content) == {
-            "model": "test-model", "stream": False, "max_tokens": 2048,
-            "messages": [{"role": "system", "content": "Plotter instructions"}] + MESSAGES,
-        }
-        return httpx.Response(200, json={
-            "choices": [{"message": {"content": "<svg/>"}}], "secret": "not returned"
-        })
-
-    mock_upstream(monkeypatch, handler)
-    response = client.post(CHAT, json={"messages": MESSAGES})
-    assert response.status_code == 200
-    assert response.json() == {"content": "<svg/>"}
+def test_legacy_design_chat_endpoint_is_removed(client):
+    assert client.post("/api/v1/chat/completions", json={"messages": MESSAGES}).status_code == 404
 
 
 def test_theme_completion_uses_separate_prompt_and_never_writes_themes(client, monkeypatch, tmp_path):
@@ -87,6 +73,8 @@ def test_theme_completion_uses_separate_prompt_and_never_writes_themes(client, m
 
     def handler(request):
         body = json.loads(request.content)
+        assert str(request.url) == "https://provider.test/v1/chat/completions"
+        assert request.headers["authorization"] == "Bearer " + client.app.state.settings.ai_api_key
         assert body["messages"] == [{"role": "system", "content": "Theme instructions"}] + MESSAGES
         return httpx.Response(200, json={"choices": [{"message": {
             "content": '{"--app-bg":"#123","--app-text":"#ffffff"}'
@@ -133,10 +121,9 @@ def test_message_byte_and_request_limits(client):
     assert client.post(CHAT, content=b" " * (chat.MAX_UPSTREAM_BYTES)).status_code == 413
 
 
-@pytest.mark.parametrize("path", [CHAT, "/api/v1/chat/theme-completions"])
-def test_chat_request_body_limit(client, path):
-    assert client.post(path, content=b" " * CHAT_REQUEST_BYTES).status_code == 422
-    response = client.post(path, content=b" " * (CHAT_REQUEST_BYTES + 1))
+def test_chat_request_body_limit(client):
+    assert client.post(CHAT, content=b" " * CHAT_REQUEST_BYTES).status_code == 422
+    response = client.post(CHAT, content=b" " * (CHAT_REQUEST_BYTES + 1))
     assert response.status_code == 413
     assert response.json() == {"detail": "request too large"}
 
@@ -167,9 +154,9 @@ def test_unusable_output_is_rejected(client, monkeypatch, choice, detail):
     assert response.json() == {"detail": detail}
 
 
-def test_maximum_response_can_be_used_in_followup(client, monkeypatch):
+def test_theme_response_can_be_used_in_followup(client, monkeypatch):
     mock_upstream(monkeypatch, lambda request: httpx.Response(
-        200, json={"choices": [{"message": {"content": "é" * 4000}}]}
+        200, json={"choices": [{"message": {"content": '{"--app-bg":"#fff"}'}}]}
     ))
     content = client.post(CHAT, json={"messages": MESSAGES}).json()["content"]
     response = client.post(CHAT, json={"messages": MESSAGES + [{"role": "assistant", "content": content}]})

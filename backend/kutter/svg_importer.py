@@ -7,12 +7,18 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
+import numpy as np
 from svgpathtools import svg2paths2
+from svgpathtools.parser import parse_transform
 
 from .types import Polyline
 
 PX_PER_MM = 96 / 25.4
 MAX_SVG_POINTS = 100_000
+_NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+_TRANSFORM = re.compile(r"(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^()]*)\)")
+_ARGUMENTS = re.compile(rf"\s*{_NUMBER}(?:(?:\s*,\s*|\s+){_NUMBER})*\s*")
+_ARITIES = {"matrix": (6,), "translate": (1, 2), "scale": (1, 2), "rotate": (1, 3), "skewX": (1,), "skewY": (1,)}
 
 
 @dataclass
@@ -80,16 +86,79 @@ def _svg_units_per_mm(root: ET.Element) -> float:
     return units_per_mm if math.isfinite(units_per_mm) and units_per_mm > 0 else PX_PER_MM
 
 
-def _flatten(paths, tolerance_mm: float, units_per_mm: float = PX_PER_MM) -> list[Polyline]:
+def _transform_matrix(value: str) -> np.ndarray:
+    position = 0
+    matrix = np.eye(3)
+    for match in _TRANSFORM.finditer(value):
+        separator = value[position:match.start()]
+        if not re.fullmatch(r"\s*,?\s*", separator) or (position == 0 and "," in separator):
+            raise ValueError("invalid SVG transform")
+        arguments = match.group(2)
+        if not _ARGUMENTS.fullmatch(arguments):
+            raise ValueError("invalid SVG transform")
+        numbers = re.findall(_NUMBER, arguments)
+        if len(numbers) not in _ARITIES[match.group(1)] or not all(math.isfinite(float(n)) for n in numbers):
+            raise ValueError("invalid SVG transform")
+        matrix = matrix @ parse_transform(f"{match.group(1)}({' '.join(numbers)})")
+        position = match.end()
+    if not position or value[position:].strip():
+        raise ValueError("invalid SVG transform")
+    if not np.isfinite(matrix).all():
+        raise ValueError("SVG contains non-finite transform")
+    return matrix
+
+
+def _paths_and_matrices(root: ET.Element):
+    matrices = {}
+    drawable = {"path", "polyline", "polygon", "line", "ellipse", "circle", "rect"}
+    index = 0
+
+    def visit(element: ET.Element, parent: np.ndarray, is_root: bool = False):
+        nonlocal index
+        tag = element.tag.rsplit("}", 1)[-1] if isinstance(element.tag, str) else ""
+        if isinstance(element.tag, str) and element.tag.startswith("{http://www.w3.org/2000/svg}"):
+            element.tag = tag
+        if tag == "svg" and not is_root:
+            raise ValueError("nested SVG viewports with transforms are not supported")
+        if tag == "style" or re.search(r"(?:^|;)\s*transform\s*:", element.get("style", ""), re.I):
+            raise ValueError("CSS transforms are not supported")
+        matrix = parent
+        if "transform" in element.attrib:
+            matrix = parent @ _transform_matrix(element.attrib.pop("transform"))
+            if not np.isfinite(matrix).all():
+                raise ValueError("SVG contains non-finite transform")
+        if tag in drawable:
+            element.set("data-kutter-matrix", str(index))
+            matrices[str(index)] = matrix
+            index += 1
+        for child in element:
+            visit(child, matrix)
+
+    visit(root, np.eye(3), True)
+    paths, attributes, _ = svg2paths2(io.StringIO(ET.tostring(root, encoding="unicode")))
+    return paths, [matrices[attr["data-kutter-matrix"]] for attr in attributes]
+
+
+def _flatten(paths, tolerance_mm: float, units_per_mm: float = PX_PER_MM, matrices=None) -> list[Polyline]:
     if not math.isfinite(tolerance_mm) or tolerance_mm <= 0:
         raise ValueError("tolerance must be finite and greater than zero")
     polys: list[Polyline] = []
     point_count = 0
-    for path in paths:
+    if matrices is None:
+        matrices = [np.eye(3)] * len(paths)
+    for path, matrix in zip(paths, matrices):
+        scale = np.linalg.norm(matrix[:2, :2], ord=2)
+        if not math.isfinite(scale):
+            raise ValueError("SVG contains excessive geometry")
+
+        def transformed(point):
+            x, y, _ = matrix @ np.array([point.real, point.imag, 1.0])
+            return (x / units_per_mm, y / units_per_mm)
+
         for sub in path.continuous_subpaths():
             pts: Polyline = []
             for seg in sub:
-                length_mm = seg.length() / units_per_mm
+                length_mm = seg.length() * scale / units_per_mm
                 if not math.isfinite(length_mm) or length_mm < 0:
                     raise ValueError("SVG contains non-finite geometry")
                 samples = length_mm / tolerance_mm
@@ -102,13 +171,13 @@ def _flatten(paths, tolerance_mm: float, units_per_mm: float = PX_PER_MM) -> lis
                 point_count += required
                 if not pts:
                     p = seg.point(0)
-                    point = (p.real / units_per_mm, p.imag / units_per_mm)
+                    point = transformed(p)
                     if not all(map(math.isfinite, point)):
                         raise ValueError("SVG contains non-finite geometry")
                     pts.append(point)
                 for i in range(1, n + 1):
                     p = seg.point(i / n)
-                    point = (p.real / units_per_mm, p.imag / units_per_mm)
+                    point = transformed(p)
                     if not all(map(math.isfinite, point)):
                         raise ValueError("SVG contains non-finite geometry")
                     pts.append(point)
@@ -125,10 +194,23 @@ def bounds(paths: list[Polyline]) -> tuple[float, float, float, float]:
 
 def import_svg(data: bytes, tolerance_mm: float = 0.2) -> ImportResult:
     root = ET.fromstring(data)
+    if any(
+        re.search(r"\btransform\s*:", element.get("style", ""), re.I)
+        or (isinstance(element.tag, str) and element.tag.rsplit("}", 1)[-1] == "style"
+            and re.search(r"\btransform\s*:", element.text or "", re.I))
+        for element in root.iter()
+    ):
+        raise ValueError("CSS transforms are not supported")
+    units_per_mm = _svg_units_per_mm(root)
     if any("transform" in element.attrib for element in root.iter()):
-        raise ValueError("SVG transforms are not supported")
-    paths, _, _ = svg2paths2(io.StringIO(data.decode("utf-8")))
-    polys = _flatten(paths, tolerance_mm, _svg_units_per_mm(root))
+        aspect = root.get("preserveAspectRatio", "").strip().split()
+        if "none" in aspect or "slice" in aspect:
+            raise ValueError("SVG preserveAspectRatio none and slice are not supported with transforms")
+        paths, matrices = _paths_and_matrices(root)
+    else:
+        paths, _, _ = svg2paths2(io.StringIO(data.decode("utf-8")))
+        matrices = None
+    polys = _flatten(paths, tolerance_mm, units_per_mm, matrices)
     if not polys:
         raise ValueError("SVG contains no drawable paths")
     x0, y0, x1, y1 = bounds(polys)

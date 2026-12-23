@@ -9,12 +9,49 @@ KUTTER_THEMES_DIR = "/workspaces/open-plotter/backend/data/themes"
 KUTTER_AI_BASE_URL = "${LITELLM_BASE_URL}"
 KUTTER_AI_API_KEY = "${LITELLM_API_KEY}"
 KUTTER_AI_MODEL = "${LITELLM_MODEL_CODEING}"
+SHAPEBUDDY_AI_BASE_URL="${LITELLM_BASE_URL}"
+SHAPEBUDDY_AI_MODEL_IMAGE="${SHAPEBUDDY_AI_MODEL_IMAGE}"
+SHAPEBUDDY_AI_MODEL_REFINE="${SHAPEBUDDY_AI_MODEL_REFINE}"
+SHAPEBUDDY_AI_API_KEY="${SHAPEBUDDY_AI_API_KEY}"
 
 [tasks."backend-dev"]
 description = "Start backend FastAPI server with hot reload"
 dir = "backend"
-depends = ["backend-install"]
-run = "uvicorn kutraker.main:app --reload --host 0.0.0.0 --port 8000"
+depends = ["backend-install", "shape-buddy-run"]
+run = "KUTTER_MOTIF_PROVIDER=shape_journey KUTTER_SHAPE_JOURNEY_URL=http://127.0.0.1:${SHAPEBUDDY_HOST_PORT:-18001} uvicorn kutraker.main:app --reload --host 0.0.0.0 --port 8000"
+
+[tasks.install]
+description = "Install backend, frontend and ShapeBuddy dependencies"
+depends = ["backend-install", "frontend-install", "shape-buddy-install"]
+
+[tasks."shape-buddy-install"]
+description = "Prepare the ShapeBuddy source checkout and build the API image"
+shell = "sh -c"
+run = """
+set -eu
+source_dir="${SHAPEBUDDY_SOURCE_DIR:-../shape-journey}"
+if [ ! -e "$source_dir" ]; then
+  git clone https://github.com/prclm/shape-journey.git "$source_dir"
+fi
+if [ ! -f "$source_dir/Dockerfile" ]; then
+  echo "Expected a ShapeBuddy source checkout at $source_dir" >&2
+  exit 1
+fi
+docker compose --profile shapebuddy build shapebuddy
+"""
+
+[tasks."shape-buddy-run"]
+description = "Start the local ShapeBuddy service"
+depends = ["shape-buddy-install"]
+shell = "sh -c"
+run = """
+set -eu
+: "${SHAPEBUDDY_AI_BASE_URL:?Set SHAPEBUDDY_AI_BASE_URL}"
+: "${SHAPEBUDDY_AI_API_KEY:?Set SHAPEBUDDY_AI_API_KEY}"
+: "${SHAPEBUDDY_AI_MODEL_IMAGE:?Set SHAPEBUDDY_AI_MODEL_IMAGE}"
+: "${SHAPEBUDDY_AI_MODEL_REFINE:?Set SHAPEBUDDY_AI_MODEL_REFINE}"
+docker compose --profile shapebuddy up -d --wait --wait-timeout 90 shapebuddy
+"""
 
 [tasks."backend-install"]
 description = "Install backend Python dependencies"
